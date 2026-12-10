@@ -42,7 +42,6 @@ export function CatalogExplorer({
 }: CatalogExplorerProps) {
   const { publicProducts, storeSettings } = useStoreData();
   const [sortBy, setSortBy] = useState<SortOption>("relevancia");
-  const [onlyAvailablePrice, setOnlyAvailablePrice] = useState(false);
   const [onlyUrgentStock, setOnlyUrgentStock] = useState(false);
   const [brandSearch, setBrandSearch] = useState("");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -81,10 +80,6 @@ export function CatalogExplorer({
           .replace(/[\u0300-\u036f]/g, "");
         return hay.includes(q);
       });
-    }
-
-    if (onlyAvailablePrice) {
-      list = list.filter((p) => !p.sob_consulta && p.preco_por > 0);
     }
 
     if (onlyUrgentStock) {
@@ -136,7 +131,6 @@ export function CatalogExplorer({
     initialCatSlug,
     initialMarcaSlug,
     initialBusca,
-    onlyAvailablePrice,
     onlyUrgentStock,
     sortBy,
     storeSettings.estoque_minimo_padrao
@@ -149,7 +143,7 @@ export function CatalogExplorer({
   }, [brands, brandSearch]);
 
   const hasUrlFilters = Boolean(initialCatSlug || initialMarcaSlug || initialBusca);
-  const hasAnyFilter = hasUrlFilters || onlyAvailablePrice || onlyUrgentStock;
+  const hasAnyFilter = hasUrlFilters || onlyUrgentStock;
 
   return (
     <div className="flex-1 bg-slate-50">
@@ -267,18 +261,6 @@ export function CatalogExplorer({
               <span>Filtros</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setOnlyAvailablePrice((v) => !v)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                onlyAvailablePrice
-                  ? "bg-emerald-600 text-white border-emerald-600"
-                  : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-              }`}
-            >
-              Compra Direta Online
-            </button>
-
             {storeSettings.alerta_acabando_ativo && (
               <button
                 type="button"
@@ -314,7 +296,6 @@ export function CatalogExplorer({
               <Link
                 href="/"
                 onClick={() => {
-                  setOnlyAvailablePrice(false);
                   setOnlyUrgentStock(false);
                 }}
                 className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 bg-red-50 px-3 py-2 rounded-xl border border-red-200"
@@ -446,7 +427,6 @@ export function CatalogExplorer({
                 <Link
                   href="/"
                   onClick={() => {
-                    setOnlyAvailablePrice(false);
                     setOnlyUrgentStock(false);
                   }}
                   className="inline-block bg-blue-950 text-white text-xs font-bold px-5 py-2.5 rounded-xl"
