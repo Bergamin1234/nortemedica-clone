@@ -7,17 +7,27 @@ import { CartProvider } from "@/context/CartContext";
 import { CatalogOverridesProvider } from "@/context/CatalogOverridesContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { CartDrawer } from "@/components/CartDrawer";
+import { LayoutShell } from "@/components/LayoutShell";
 import { SITE_CONFIG } from "@/lib/constants";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
-    default: `${SITE_CONFIG.nome} | Equipamentos Médicos e Hospitalares`,
+    default: `${SITE_CONFIG.nome} | Equipamentos Médicos, Hospitalares e Laboratoriais`,
     template: `%s | ${SITE_CONFIG.nomeCurto}`
   },
-  description: SITE_CONFIG.slogan,
+  description: `${SITE_CONFIG.slogan} — Vendas e entrega rápida para clínicas, hospitais e laboratórios em todo o Brasil.`,
+  keywords: [
+    "equipamentos médicos",
+    "equipamentos hospitalares",
+    "autoclave hospitalar",
+    "desfibrilador DEA",
+    "incubadora neonatal",
+    "suprimentos laboratoriais",
+    "Norte Médica",
+    "nortemedica"
+  ],
   icons: {
     icon: "/images/favicon.png",
     apple: "/images/icon.png"
@@ -31,7 +41,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${inter.className} bg-slate-50 min-h-screen flex flex-col justify-between text-slate-800 antialiased`}>
+      <body
+        className={`${inter.className} bg-slate-50 min-h-screen flex flex-col justify-between text-slate-800 antialiased`}
+      >
         {/* Google tag (gtag.js) */}
         <Script
           strategy="afterInteractive"
@@ -49,10 +61,9 @@ export default function RootLayout({
 
         <CatalogOverridesProvider>
           <CartProvider>
-            <Header />
-            <CartDrawer />
-            {children}
-            <Footer />
+            <LayoutShell header={<Header />} footer={<Footer />}>
+              {children}
+            </LayoutShell>
           </CartProvider>
         </CatalogOverridesProvider>
         <Analytics />

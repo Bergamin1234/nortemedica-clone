@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getAllProducts, getProductBySlug, getRelatedProducts } from "@/lib/catalog";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
+import { CustomProductSlugResolver } from "@/components/CustomProductSlugResolver";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -14,14 +14,14 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = getProductBySlug(slug);
-  if (!product) return { title: "Produto não encontrado" };
+  if (!product) return { title: "Equipamento Médico" };
 
   return {
-    title: product.nome,
-    description: product.descricao_curta,
+    title: product.seo_titulo || product.nome,
+    description: product.seo_descricao || product.descricao_curta,
     openGraph: {
-      title: product.nome,
-      description: product.descricao_curta,
+      title: product.seo_titulo || product.nome,
+      description: product.seo_descricao || product.descricao_curta,
       images: [product.imagem_url]
     }
   };
@@ -32,7 +32,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const product = getProductBySlug(slug);
 
   if (!product) {
-    notFound();
+    return <CustomProductSlugResolver slug={slug} />;
   }
 
   const related = getRelatedProducts(product, 4);
