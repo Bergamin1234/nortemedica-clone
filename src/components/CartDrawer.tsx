@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, Truck, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useStoreData } from "@/context/CatalogOverridesContext";
 import { formatBRL } from "@/lib/constants";
 
 export function CartDrawer() {
@@ -10,24 +11,41 @@ export function CartDrawer() {
     items,
     isDrawerOpen,
     subtotal,
-    totalPix,
     closeDrawer,
     updateQuantity,
     removeFromCart
   } = useCart();
+  const { shippingSettings, storeSettings } = useStoreData();
 
   if (!isDrawerOpen) return null;
 
+  const pixDiscount = items.reduce((acc, i) => {
+    const pct = i.product.desconto_pix ?? storeSettings.pix_desconto_padrao;
+    return acc + (i.product.preco_por * i.quantity * pct) / 100;
+  }, 0);
+  const totalPix = Math.max(0, subtotal - pixDiscount);
+
+  const freeGoal = shippingSettings.frete_gratis_valor_minimo || 1500;
+  const showFreeBar =
+    shippingSettings.frete_gratis_ativo &&
+    shippingSettings.meta_frete_gratis_carrinho &&
+    freeGoal > 0;
+  const missingForFree = Math.max(0, freeGoal - subtotal);
+  const freeProgressPct = Math.min(100, Math.round((subtotal / freeGoal) * 100));
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Meu Carrinho">
-      {/* Backdrop */}
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Meu Carrinho"
+    >
       <div
         onClick={closeDrawer}
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] transition-opacity"
         aria-hidden="true"
       />
 
-      {/* Drawer Panel */}
       <div className="relative w-full max-w-md bg-white shadow-2xl z-10 flex flex-col justify-between h-full">
         {/* Header */}
         <div className="p-4 bg-blue-950 text-white flex items-center justify-between border-b border-blue-900">
@@ -44,6 +62,31 @@ export function CartDrawer() {
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* App: Meta para Frete Grátis (Ativo na LojaVirtual) */}
+        {showFreeBar && items.length > 0 && (
+          <div className="px-4 py-3 bg-emerald-50 border-b border-emerald-200 space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-emerald-900 flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-emerald-600" />
+                {missingForFree === 0 ? (
+                  <span>Parabéns! Você atingiu a meta de Frete Grátis!</span>
+                ) : (
+                  <span>
+                    Faltam <strong>{formatBRL(missingForFree)}</strong> p/ Meta de Frete Grátis
+                  </span>
+                )}
+              </span>
+              <span className="font-black text-emerald-700 text-[11px]">{freeProgressPct}%</span>
+            </div>
+            <div className="w-full h-2 bg-emerald-200/70 rounded-full overflow-hidden">
+              <div
+                style={{ width: `${freeProgressPct}%` }}
+                className="h-full bg-emerald-600 rounded-full transition-all duration-300"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Items */}
         <div className="p-4 flex-1 overflow-y-auto">
@@ -136,7 +179,7 @@ export function CartDrawer() {
             <Link
               href="/checkout"
               onClick={closeDrawer}
-              className={`bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 px-3 rounded-xl text-center text-xs transition shadow flex items-center justify-center space-x-1 ${
+              className={`btn-nm-buy text-white font-bold py-2.5 px-3 rounded-xl text-center text-xs transition shadow flex items-center justify-center space-x-1 ${
                 items.length === 0 ? "opacity-50 pointer-events-none" : ""
               }`}
             >

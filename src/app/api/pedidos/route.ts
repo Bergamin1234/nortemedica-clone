@@ -19,7 +19,11 @@ export async function POST(request: NextRequest) {
       0
     );
 
-    const metodo = (body.metodo_pagamento || "PIX") as "PIX" | "CARTAO" | "BOLETO";
+    const metodo = (body.metodo_pagamento || "PIX") as
+      | "PIX"
+      | "CARTAO"
+      | "BOLETO"
+      | "DEPOSITO";
     const pixDiscount =
       metodo === "PIX"
         ? body.desconto_pix_total !== undefined
@@ -37,12 +41,17 @@ export async function POST(request: NextRequest) {
     const randomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
     const codigoPedido = `NM-${dateStamp}-${randomCode}`;
 
-    const chavePix = body.chave_pix || SITE_CONFIG.chavePix;
+    const chavePix = body.chave_pix || "financeiro@nortemedica.com";
     const dadosPagamento: OrderRecord["dados_pagamento"] = {};
 
     if (metodo === "PIX") {
       dadosPagamento.chave_pix = chavePix;
-      dadosPagamento.copia_e_cola = `00020126580014BR.GOV.BCB.PIX0114${chavePix}52040000530398654${total.toFixed(2)}5802BR5925NORTEMEDICA COM E REP LTDA6011PORTO VELHO62070503***6304${randomCode}`;
+      const lenChave = String(chavePix.length).padStart(2, "0");
+      dadosPagamento.copia_e_cola = `00020126${22 + chavePix.length}0014BR.GOV.BCB.PIX01${lenChave}${chavePix}52040000530398654${total.toFixed(2)}5802BR5925NORTEMEDICA COM E REP LTDA6011PORTO VELHO62070503***6304${randomCode}`;
+    } else if (metodo === "DEPOSITO") {
+      dadosPagamento.dados_bancarios =
+        body.dados_bancarios ||
+        "Banco do Brasil (001) | Agência: 0102-3 | Conta Corrente: 112802-7 | Titular: NORTEMEDICA COM E REPR LTDA (CNPJ: 06.253.085/0001-04)";
     } else if (metodo === "CARTAO") {
       const parcelas = Math.max(1, Math.min(24, Number(body.cartao_parcelas || 1)));
       dadosPagamento.parcelas = parcelas;
@@ -52,7 +61,7 @@ export async function POST(request: NextRequest) {
       const venc = new Date(now.getTime() + prazoDias * 24 * 60 * 60 * 1000);
       dadosPagamento.vencimento = venc.toLocaleDateString("pt-BR");
       const cents = String(Math.round(total * 100)).padStart(10, "0");
-      dadosPagamento.linha_digitavel = `34191.79001 01043.510047 91020.150008 7 ${dateStamp}${cents}`;
+      dadosPagamento.linha_digitavel = `00190.00009 01023.112802 70000.000178 7 ${dateStamp}${cents}`;
     }
 
     const order: OrderRecord = {
@@ -81,6 +90,7 @@ export async function POST(request: NextRequest) {
       status_pedido: metodo === "CARTAO" ? "Aguardando envio" : "Aguardando pagamento",
       prazo_estimado: body.prazo_estimado || undefined,
       observacoes: body.observacoes || "",
+      origem_pedido: body.origem_pedido || "loja_online",
       created_at: now.toISOString(),
       dados_pagamento: dadosPagamento,
       itens: body.itens

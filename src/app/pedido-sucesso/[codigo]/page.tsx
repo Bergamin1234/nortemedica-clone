@@ -99,6 +99,22 @@ export default function PedidoSucessoPage() {
           </div>
         )}
 
+        {order.metodo_pagamento === "DEPOSITO" && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-2 text-xs text-slate-800">
+            <p className="font-black text-amber-950 text-sm">
+              Instruções para Depósito / Transferência Bancária
+            </p>
+            <p className="font-mono">
+              {order.dados_pagamento.dados_bancarios ||
+                "Banco do Brasil (001) | Agência: 0102-3 | Conta Corrente: 112802-7 | NORTEMEDICA COM E REPR LTDA"}
+            </p>
+            <p className="text-slate-600">
+              Após realizar a transferência no valor de <strong>{formatBRL(order.total)}</strong>,
+              envie o comprovante pelo botão do WhatsApp abaixo para liberação imediata.
+            </p>
+          </div>
+        )}
+
         {order.metodo_pagamento === "BOLETO" && order.dados_pagamento.linha_digitavel && (
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3 text-xs">
             <p className="font-bold text-slate-900">

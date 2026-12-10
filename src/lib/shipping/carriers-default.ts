@@ -2,12 +2,13 @@ import type { CarrierConfig, CustomFreightRule, ShippingSettings } from "@/lib/t
 import { SITE_CONFIG } from "@/lib/constants";
 
 export const DEFAULT_CARRIERS: CarrierConfig[] = [
-  // 1. Formas de Envio Automáticas (já ativas por padrão no contrato atual)
+  // 1. Formas de Envio Automáticas Reais (Ativas no Contrato Oficial da Norte Médica)
   {
     id: "correios_sedex",
     nome: "Correios SEDEX",
     grupo: "automatico",
-    descricao: "Entrega expressa nacional com rastreamento completo pelos Correios (Contrato Ativo).",
+    descricao:
+      "Frete com Contrato Oficial integrado via Correios API — SEDEX CONTRATO AG (03220).",
     ativo: true,
     contrato_padrao: true,
     prazo_base_ro: [1, 2],
@@ -16,9 +17,17 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     peso_max_kg: 30,
     taxa_fixa_adicional: 0,
     prazo_adicional_dias: 0,
+    opcoes_correios: {
+      entrega_em_maos: false,
+      declarar_valor: false,
+      aviso_recebimento: false,
+      exibir_nome_alternativo: false
+    },
     credenciais: {
-      contrato: process.env.CORREIOS_CONTRATO || "CONTRATO-NM-RO",
-      cartao_postagem: process.env.CORREIOS_CARTAO || "",
+      contrato: process.env.CORREIOS_CONTRATO || "SEDEX CONTRATO AG (03220)",
+      codigo_servico: "03220",
+      cartao_postagem: process.env.CORREIOS_CARTAO || "0079840280",
+      usuario: "06253085000104",
       token: process.env.CORREIOS_API_TOKEN || "",
       cnpj: SITE_CONFIG.cnpj,
       ambiente: "producao"
@@ -28,7 +37,8 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     id: "correios_pac",
     nome: "Correios PAC",
     grupo: "automatico",
-    descricao: "Encomenda econômica nacional para insumos, peças e equipamentos até 30 kg (Contrato Ativo).",
+    descricao:
+      "Frete com Contrato Oficial integrado via Correios API — PAC CONTRATO AG (03298).",
     ativo: true,
     contrato_padrao: true,
     prazo_base_ro: [2, 4],
@@ -37,9 +47,17 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     peso_max_kg: 30,
     taxa_fixa_adicional: 0,
     prazo_adicional_dias: 0,
+    opcoes_correios: {
+      entrega_em_maos: false,
+      declarar_valor: false,
+      aviso_recebimento: false,
+      exibir_nome_alternativo: false
+    },
     credenciais: {
-      contrato: process.env.CORREIOS_CONTRATO || "CONTRATO-NM-RO",
-      cartao_postagem: process.env.CORREIOS_CARTAO || "",
+      contrato: process.env.CORREIOS_CONTRATO || "PAC CONTRATO AG (03298)",
+      codigo_servico: "03298",
+      cartao_postagem: process.env.CORREIOS_CARTAO || "0079840280",
+      usuario: "06253085000104",
       token: process.env.CORREIOS_API_TOKEN || "",
       cnpj: SITE_CONFIG.cnpj,
       ambiente: "producao"
@@ -47,9 +65,10 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
   },
   {
     id: "retirada_loja",
-    nome: "Retirada na Loja (Porto Velho - RO)",
+    nome: "Retirada na Loja",
     grupo: "automatico",
-    descricao: "Retirada sem custo na sede da Norte Médica após confirmação do pedido.",
+    descricao:
+      "Disponível para retirada em 1 dia útil na sede da Norte Médica em Porto Velho - RO.",
     ativo: true,
     contrato_padrao: true,
     prazo_base_ro: [1, 1],
@@ -59,8 +78,9 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     taxa_fixa_adicional: 0,
     prazo_adicional_dias: 0,
     credenciais: {
-      endereco_retirada: SITE_CONFIG.endereco,
-      horario_retirada: "Segunda a Sexta, das 08h às 18h (após liberação de faturamento)"
+      endereco_retirada:
+        "Av. Guanabara, 1275 - Nossa Senhora das Graças - Porto Velho - RO - Cep: 76804131",
+      horario_retirada: "Horário comercial (disponível em 1 dia útil após confirmação)"
     }
   },
 
@@ -69,7 +89,7 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     id: "correios_pac_mini",
     nome: "Correios PAC Mini Envios",
     grupo: "correios_extra",
-    descricao: "Tarifa reduzida para pequenos acessórios, sensores, cabos de ECG e peças leves (até 300g).",
+    descricao: "Tarifa reduzida para pequenos acessórios, sensores, cabos de ECG e peças até 300g.",
     ativo: false,
     contrato_padrao: false,
     prazo_base_ro: [3, 5],
@@ -78,7 +98,11 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     peso_max_kg: 0.3,
     taxa_fixa_adicional: 0,
     prazo_adicional_dias: 0,
-    credenciais: { ambiente: "producao" }
+    credenciais: {
+      cartao_postagem: "0079840280",
+      usuario: "06253085000104",
+      ambiente: "producao"
+    }
   },
   {
     id: "correios_sedex_12",
@@ -93,7 +117,11 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     peso_max_kg: 10,
     taxa_fixa_adicional: 18,
     prazo_adicional_dias: 0,
-    credenciais: { ambiente: "producao" }
+    credenciais: {
+      cartao_postagem: "0079840280",
+      usuario: "06253085000104",
+      ambiente: "producao"
+    }
   },
   {
     id: "correios_sedex_hoje",
@@ -108,7 +136,11 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     peso_max_kg: 10,
     taxa_fixa_adicional: 25,
     prazo_adicional_dias: 0,
-    credenciais: { ambiente: "producao" }
+    credenciais: {
+      cartao_postagem: "0079840280",
+      usuario: "06253085000104",
+      ambiente: "producao"
+    }
   },
   {
     id: "correios_carta_registrada",
@@ -141,7 +173,25 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
     credenciais: { ambiente: "producao" }
   },
 
-  // 3. Transportadoras e Gateways Logísticos Integráveis
+  // 3. Transportadoras e Gateways Logísticos Integráveis (Desbloqueados no novo sistema!)
+  {
+    id: "melhor_envio",
+    nome: "Melhor Envio",
+    grupo: "integradora",
+    descricao: "Cotação simultânea com múltiplas transportadoras parceiras (Azul Cargo, Buslog, LATAM Cargo).",
+    ativo: false,
+    contrato_padrao: false,
+    prazo_base_ro: [2, 4],
+    prazo_base_nacional: [4, 7],
+    fator_preco: 0.94,
+    peso_max_kg: 150,
+    taxa_fixa_adicional: 0,
+    prazo_adicional_dias: 0,
+    credenciais: {
+      token: process.env.MELHOR_ENVIO_TOKEN || "",
+      ambiente: "producao"
+    }
+  },
   {
     id: "jadlog",
     nome: "JadLog (.Package & .Com)",
@@ -159,24 +209,6 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
       token: process.env.JADLOG_TOKEN || "",
       cnpj: SITE_CONFIG.cnpj,
       contrato: "",
-      ambiente: "producao"
-    }
-  },
-  {
-    id: "melhor_envio",
-    nome: "Melhor Envio",
-    grupo: "integradora",
-    descricao: "Cotação simultânea com múltiplas transportadoras parceiras (Azul Cargo, Buslog, LATAM Cargo).",
-    ativo: false,
-    contrato_padrao: false,
-    prazo_base_ro: [2, 4],
-    prazo_base_nacional: [4, 7],
-    fator_preco: 0.94,
-    peso_max_kg: 150,
-    taxa_fixa_adicional: 0,
-    prazo_adicional_dias: 0,
-    credenciais: {
-      token: process.env.MELHOR_ENVIO_TOKEN || "",
       ambiente: "producao"
     }
   },
@@ -221,48 +253,68 @@ export const DEFAULT_CARRIERS: CarrierConfig[] = [
   }
 ];
 
+// Formas de envio personalizadas REAIS extraídas do painel oficial da Norte Médica + regra nacional >30kg
 export const DEFAULT_CUSTOM_FREIGHT_RULES: CustomFreightRule[] = [
   {
-    id: "rule-ro-ac-pesado",
-    transportadora: "Transportadora Médica Especializada (Norte)",
+    id: "227437",
+    transportadora: "A RETIRAR (Porto Velho - Capital)",
     uf: "RO",
+    abrangencia: "CAPITAL",
+    cep_inicio: "76800000",
+    cep_fim: "76849999",
+    peso_min_kg: 0,
+    peso_max_kg: 9999,
+    valor_fixo: 0.0,
+    adicional_por_kg: 0,
+    ad_valorem_pct: 0,
+    prazo_dias_uteis: 1,
+    fator_cubagem: 6000,
+    ativo: true
+  },
+  {
+    id: "438511",
+    transportadora: "EUCATUR CARGAS E ENCOMENDAS (RO Capital e Interior)",
+    uf: "RO",
+    abrangencia: "TODAS",
     cep_inicio: "76800000",
     cep_fim: "76999999",
     peso_min_kg: 0,
-    peso_max_kg: 500,
-    valor_fixo: 48.0,
-    adicional_por_kg: 1.6,
-    ad_valorem_pct: 0.3,
+    peso_max_kg: 1500,
+    valor_fixo: 80.0,
+    adicional_por_kg: 0,
+    ad_valorem_pct: 0,
     prazo_dias_uteis: 2,
     fator_cubagem: 6000,
     ativo: true
   },
   {
-    id: "rule-norte-geral",
-    transportadora: "Transportadora Médica Especializada (Região Norte)",
-    uf: "AM,AC,RR,PA,AP,TO",
-    cep_inicio: "66000000",
-    cep_fim: "77999999",
-    peso_min_kg: 10,
-    peso_max_kg: 600,
-    valor_fixo: 115.0,
-    adicional_por_kg: 2.8,
-    ad_valorem_pct: 0.5,
-    prazo_dias_uteis: 6,
+    id: "438512",
+    transportadora: "EUCATUR CARGAS ACRE",
+    uf: "AC",
+    abrangencia: "CAPITAL",
+    cep_inicio: "69900000",
+    cep_fim: "69999999",
+    peso_min_kg: 0,
+    peso_max_kg: 1500,
+    valor_fixo: 80.0,
+    adicional_por_kg: 0,
+    ad_valorem_pct: 0,
+    prazo_dias_uteis: 2,
     fator_cubagem: 6000,
     ativo: true
   },
   {
     id: "rule-nacional-grande-porte",
-    transportadora: "Carga Hospitalar Dedicada (Grande Porte / Cubagem)",
+    transportadora: "Transportadora Carga Hospitalar (Grande Porte > 30kg)",
     uf: "TODOS",
+    abrangencia: "TODAS",
     cep_inicio: "01000000",
     cep_fim: "99999999",
     peso_min_kg: 30.01,
-    peso_max_kg: 1500,
+    peso_max_kg: 2000,
     valor_fixo: 165.0,
-    adicional_por_kg: 3.4,
-    ad_valorem_pct: 0.6,
+    adicional_por_kg: 3.2,
+    ad_valorem_pct: 0.5,
     prazo_dias_uteis: 8,
     fator_cubagem: 6000,
     ativo: true
@@ -270,11 +322,21 @@ export const DEFAULT_CUSTOM_FREIGHT_RULES: CustomFreightRule[] = [
 ];
 
 export const DEFAULT_SHIPPING_SETTINGS: ShippingSettings = {
+  calculo_frete_ativo: true,
   cep_origem: "76804-131",
-  prazo_manuseio_dias: 1,
+  endereco_origem:
+    "Rua Guanabara, 1275 - Nossa Senhora das Graças - Porto Velho / RO",
+  remetente_nome: "NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA.",
+  acrescimo_frete_pct: 0,
+  acrescimo_frete_fixo: 0,
+  prazo_manuseio_dias: 0,
   frete_gratis_ativo: true,
+  meta_frete_gratis_carrinho: true,
   frete_gratis_valor_minimo: 1500,
   frete_gratis_ufs: ["RO"],
+  correios_api_integrada: true,
+  correios_usuario_portal: "06253085000104",
+  correios_cartao_postagem: "0079840280",
   carriers: DEFAULT_CARRIERS,
   custom_rules: DEFAULT_CUSTOM_FREIGHT_RULES
 };

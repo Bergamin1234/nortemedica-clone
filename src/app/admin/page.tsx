@@ -8,6 +8,8 @@ import { AdminProductsManager } from "@/components/admin/AdminProductsManager";
 import { AdminOrdersManager } from "@/components/admin/AdminOrdersManager";
 import { AdminCustomersManager } from "@/components/admin/AdminCustomersManager";
 import { AdminSettingsManager } from "@/components/admin/AdminSettingsManager";
+import { AdminThemesManager } from "@/components/admin/AdminThemesManager";
+import { AdminExtrasManager } from "@/components/admin/AdminExtrasManager";
 import { MarketingAssistantPanel } from "@/components/admin/MarketingAssistantPanel";
 
 export default function AdminPage() {
@@ -37,7 +39,6 @@ export default function AdminPage() {
         onOpenMarketing={() => setMarketingOpen(true)}
       />
 
-      {/* Global Feedback Banner */}
       {feedback && (
         <div className="max-w-[1440px] w-full mx-auto px-4 pt-4">
           <div className="bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-lg flex items-center justify-between text-xs font-bold animate-fade-in">
@@ -52,7 +53,6 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Main Content Container */}
       <main className="max-w-[1440px] w-full mx-auto px-4 py-6 flex-1">
         {section === "dashboard" && (
           <AdminDashboard
@@ -60,6 +60,8 @@ export default function AdminPage() {
             onOpenMarketing={() => setMarketingOpen(true)}
           />
         )}
+
+        {section === "config_temas" && <AdminThemesManager onNotify={notify} />}
 
         {(section === "produtos" ||
           section === "produtos_novo" ||
@@ -70,6 +72,14 @@ export default function AdminPage() {
             focusProductId={typeof focusId === "number" ? focusId : null}
             onNotify={notify}
           />
+        )}
+
+        {section === "produtos_categorias" && (
+          <AdminExtrasManager view="categorias" onNotify={notify} />
+        )}
+
+        {section === "produtos_gestao_estoque" && (
+          <AdminExtrasManager view="gestao_estoque" onNotify={notify} />
         )}
 
         {(section === "pedidos" ||
@@ -88,6 +98,18 @@ export default function AdminPage() {
           />
         )}
 
+        {section === "pedidos_manual" && (
+          <AdminExtrasManager
+            view="pedido_manual"
+            onNotify={notify}
+            onGoToOrders={() => handleNavigate("pedidos")}
+          />
+        )}
+
+        {section === "pedidos_abandonados" && (
+          <AdminExtrasManager view="carrinho_abandonado" onNotify={notify} />
+        )}
+
         {(section === "clientes" || section === "clientes_duvidas") && (
           <AdminCustomersManager
             initialTab={section === "clientes_duvidas" ? "duvidas" : "cadastro"}
@@ -96,7 +118,14 @@ export default function AdminPage() {
           />
         )}
 
-        {section.startsWith("config_") && (
+        {section === "clientes_afiliados" && (
+          <AdminExtrasManager view="afiliados" onNotify={notify} />
+        )}
+
+        {(section === "config_envio" ||
+          section === "config_pagamento" ||
+          section === "config_cupons" ||
+          section === "config_empresa") && (
           <AdminSettingsManager
             initialTab={
               section === "config_pagamento"
@@ -110,15 +139,36 @@ export default function AdminPage() {
             onNotify={notify}
           />
         )}
+
+        {section === "config_emails" && (
+          <AdminExtrasManager view="emails_automaticos" onNotify={notify} />
+        )}
+
+        {section === "config_relatorios" && (
+          <AdminExtrasManager view="relatorios" onNotify={notify} />
+        )}
+
+        {section === "config_buscas" && (
+          <AdminExtrasManager view="historico_buscas" onNotify={notify} />
+        )}
+
+        {section === "config_auditoria" && (
+          <AdminExtrasManager view="controle_alteracoes" onNotify={notify} />
+        )}
+
+        {section === "config_ferramentas" && (
+          <AdminExtrasManager view="ferramentas_uteis" onNotify={notify} />
+        )}
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-3 px-4 text-[11px] text-slate-400">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>
-            Painel Administrativo Norte Médica • www.nortemedica.com.br
+            NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA. • CNPJ 06.253.085/0001-04 •
+            www.nortemedica.com.br
           </span>
           <span className="text-emerald-700 font-semibold">
-            Ambiente Seguro Autenticado • Compatível com Vercel
+            Parâmetros &amp; Temas Sincronizados • Ambiente Seguro Autenticado
           </span>
         </div>
       </footer>

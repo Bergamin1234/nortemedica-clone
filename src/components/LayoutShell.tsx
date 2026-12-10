@@ -18,7 +18,7 @@ export function LayoutShell({
 }) {
   const pathname = usePathname() || "/";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
-  const { storeSettings, recordPageVisit } = useStoreData();
+  const { storeSettings, activeTheme, recordPageVisit } = useStoreData();
 
   useEffect(() => {
     recordPageVisit(pathname);
@@ -66,12 +66,67 @@ export function LayoutShell({
     );
   }
 
+  const fontStack =
+    activeTheme.fonte_principal === "Roboto"
+      ? "'Roboto', sans-serif"
+      : activeTheme.fonte_principal === "Montserrat"
+        ? "'Montserrat', sans-serif"
+        : activeTheme.fonte_principal === "System"
+          ? "system-ui, -apple-system, sans-serif"
+          : "inherit";
+
+  const whatsFloatUrl = `https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(
+    storeSettings.whatsapp_mensagem_padrao || "Olá, tudo bem? Gostaria de mais informações."
+  )}`;
+
   return (
-    <>
+    <div
+      style={
+        {
+          "--nm-blue-primary": activeTheme.cor_primaria,
+          "--nm-green-pix": activeTheme.cor_secundaria,
+          "--nm-red-accent": activeTheme.cor_botao_compra,
+          "--nm-price-color": activeTheme.cor_preco,
+          "--nm-footer-bg": activeTheme.cor_rodape,
+          backgroundColor: activeTheme.cor_fundo_pagina,
+          backgroundImage: activeTheme.imagem_fundo_url
+            ? `url(${activeTheme.imagem_fundo_url})`
+            : undefined,
+          fontFamily: fontStack
+        } as React.CSSProperties
+      }
+      className="min-h-screen flex flex-col justify-between"
+    >
+      {/* Dynamic Theme CSS Variables Override + Custom Store CSS */}
+      <style>{`
+        .btn-nm-buy {
+          background: ${activeTheme.cor_botao_compra} !important;
+        }
+        .btn-nm-buy:hover {
+          filter: brightness(1.08);
+        }
+        ${activeTheme.css_personalizado || ""}
+      `}</style>
+
       {header}
       <CartDrawer />
       {children}
       {footer}
-    </>
+
+      {/* Floating WhatsApp App (Ativo na LojaVirtual da Norte Médica) */}
+      {storeSettings.whatsapp_flutuante_ativo && (
+        <a
+          href={whatsFloatUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Falar com a Norte Médica no WhatsApp"
+          title="Atendimento Comercial WhatsApp"
+          className="fixed bottom-5 left-5 z-40 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs font-extrabold transition hover:scale-105"
+        >
+          <MessageCircle className="w-5 h-5 fill-white/20" />
+          <span className="hidden sm:inline">WhatsApp Comercial</span>
+        </a>
+      )}
+    </div>
   );
 }

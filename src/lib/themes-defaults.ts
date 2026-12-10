@@ -1,0 +1,320 @@
+import type { StoreThemeConfig } from "@/lib/types";
+
+export const THEME_BUSINESS_CATEGORIES = [
+  "Todos os Segmentos (195 Templates)",
+  "Perfumaria, cosméticos, beleza e saúde",
+  "Casa, Móveis, Decoração e Eletrodomésticos",
+  "Eletrônicos, jogos, games e brinquedos",
+  "Esporte, Fitness e suplementos",
+  "Autopeças e acessórios de veículos",
+  "Alimentação, confeitaria, bebidas",
+  "Artes e Artesanato",
+  "Gráficas, Livraria e papelaria",
+  "Joias e bijuterias",
+  "Petshop",
+  "Presentes, brindes, festas e produtos personalizados",
+  "Roupas, calçados e acessórios"
+];
+
+// Temas reais salvos na conta oficial da Norte Médica na LojaVirtual
+export const INITIAL_SAVED_THEMES: StoreThemeConfig[] = [
+  {
+    id: "297593",
+    codigo_tema: "TEMA 13",
+    nome_exibicao: "TEMA 13 — Hospitalar Clean & Alta Conversão (Hospicenter Pro)",
+    categoria_negocio: "Perfumaria, cosméticos, beleza e saúde",
+    descricao:
+      "Tema oficial ativo da Norte Médica, otimizado com catálogo acima da dobra, hierarquia clínica limpa e logotipo médio (193x105px).",
+    ativo: true,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "medio",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#0b2545",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#c52228",
+    cor_preco: "#059669",
+    cor_fundo_pagina: "#f8fafc",
+    cor_rodape: "#0b2545",
+    imagem_fundo_url: "",
+    colunas_vitrine: 3,
+    estilo_cards: "arredondado",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Inter",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297594",
+    codigo_tema: "TEMA 25 (Cópia)",
+    nome_exibicao: "Cópia de TEMA 25 — Clínico Teal & Diagnóstico",
+    categoria_negocio: "Perfumaria, cosméticos, beleza e saúde",
+    descricao:
+      "Variação salva na conta com paleta verde-clínico (Teal), grade de 4 colunas para visualização densa de insumos e botões vibrantes.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "medio",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#0f4c5c",
+    cor_secundaria: "#14b8a6",
+    cor_botao_compra: "#0d9488",
+    cor_preco: "#0f766e",
+    cor_fundo_pagina: "#f1f5f9",
+    cor_rodape: "#083344",
+    imagem_fundo_url: "",
+    colunas_vitrine: 4,
+    estilo_cards: "elevado",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Inter",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297595",
+    codigo_tema: "TEMA 183",
+    nome_exibicao: "TEMA 183 — Prime B2B Hospitalar & Licitações",
+    categoria_negocio: "Perfumaria, cosméticos, beleza e saúde",
+    descricao:
+      "Layout corporativo sóbrio para grandes equipamentos de UTI, autoclaves e cotações PJ, com logo em destaque grande.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "grande",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#172554",
+    cor_secundaria: "#38bdf8",
+    cor_botao_compra: "#1d4ed8",
+    cor_preco: "#047857",
+    cor_fundo_pagina: "#f8fafc",
+    cor_rodape: "#0f172a",
+    imagem_fundo_url: "",
+    colunas_vitrine: 3,
+    estilo_cards: "clinico_retangular",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Inter",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297596",
+    codigo_tema: "TEMA 25",
+    nome_exibicao: "TEMA 25 — Saúde & Laboratório Azul Royal",
+    categoria_negocio: "Perfumaria, cosméticos, beleza e saúde",
+    descricao:
+      "Template original Tema 25 salvo na conta, com azul royal institucional e botões de compra em verde esmeralda.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "medio",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#1e3a8a",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#059669",
+    cor_preco: "#059669",
+    cor_fundo_pagina: "#f8fafc",
+    cor_rodape: "#172554",
+    imagem_fundo_url: "",
+    colunas_vitrine: 3,
+    estilo_cards: "arredondado",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Inter",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297597",
+    codigo_tema: "TEMA 1",
+    nome_exibicao: "TEMA 1 — Clássico E-Commerce Nacional",
+    categoria_negocio: "Eletrônicos, jogos, games e brinquedos",
+    descricao:
+      "Visual tradicional de loja virtual brasileira com alto contraste e navegação simplificada.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "medio",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#1e293b",
+    cor_secundaria: "#22c55e",
+    cor_botao_compra: "#dc2626",
+    cor_preco: "#16a34a",
+    cor_fundo_pagina: "#ffffff",
+    cor_rodape: "#0f172a",
+    imagem_fundo_url: "",
+    colunas_vitrine: 4,
+    estilo_cards: "clinico_retangular",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: false,
+    fonte_principal: "System",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297598",
+    codigo_tema: "TEMA 4",
+    nome_exibicao: "TEMA 4 — Compacto Alto Giro & Suprimentos",
+    categoria_negocio: "Perfumaria, cosméticos, beleza e saúde",
+    descricao:
+      "Focado em compra rápida de consumíveis, tubos de silicone, guarnições e peças de reposição em 4 colunas.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "pequeno",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#064e3b",
+    cor_secundaria: "#34d399",
+    cor_botao_compra: "#059669",
+    cor_preco: "#047857",
+    cor_fundo_pagina: "#f8fafc",
+    cor_rodape: "#022c22",
+    imagem_fundo_url: "",
+    colunas_vitrine: 4,
+    estilo_cards: "arredondado",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Inter",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  },
+  {
+    id: "297599",
+    codigo_tema: "TEMA 6",
+    nome_exibicao: "TEMA 6 — Minimalista Clean Saúde",
+    categoria_negocio: "Casa, Móveis, Decoração e Eletrodomésticos",
+    descricao:
+      "Fundo branco puro com cards elevados e destaque fotográfico para mobiliário hospitalar e equipamentos.",
+    ativo: false,
+    logo_url: "/images/logo.png",
+    logo_tamanho: "medio",
+    favicon_url: "/images/favicon.png",
+    cor_primaria: "#0f172a",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#0b2545",
+    cor_preco: "#059669",
+    cor_fundo_pagina: "#ffffff",
+    cor_rodape: "#0f172a",
+    imagem_fundo_url: "",
+    colunas_vitrine: 3,
+    estilo_cards: "elevado",
+    exibir_faixa_beneficios: true,
+    exibir_marcas_parceiras: true,
+    fonte_principal: "Montserrat",
+    marca_dagua_ativa: false,
+    marca_dagua_texto: "NORTEMEDICA",
+    css_personalizado: "",
+    updated_at: new Date().toISOString()
+  }
+];
+
+export interface CatalogTemplatePreset {
+  numero: number;
+  codigo: string;
+  nome: string;
+  categoria: string;
+  cor_primaria: string;
+  cor_secundaria: string;
+  cor_botao_compra: string;
+  colunas: 3 | 4;
+  estilo_cards: "arredondado" | "clinico_retangular" | "elevado";
+}
+
+export const CATALOG_TEMPLATE_GALLERY: CatalogTemplatePreset[] = [
+  {
+    numero: 13,
+    codigo: "TEMA 13",
+    nome: "Saúde & Hospitalar Pro",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#0b2545",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#c52228",
+    colunas: 3,
+    estilo_cards: "arredondado"
+  },
+  {
+    numero: 25,
+    codigo: "TEMA 25",
+    nome: "Clínica & Diagnóstico Moderno",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#1e3a8a",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#059669",
+    colunas: 4,
+    estilo_cards: "elevado"
+  },
+  {
+    numero: 48,
+    codigo: "TEMA 48",
+    nome: "Odonto & Cirúrgico Clean",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#0369a1",
+    cor_secundaria: "#2dd4bf",
+    cor_botao_compra: "#0284c7",
+    colunas: 4,
+    estilo_cards: "arredondado"
+  },
+  {
+    numero: 92,
+    codigo: "TEMA 92",
+    nome: "Laboratório & Biotecnologia",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#312e81",
+    cor_secundaria: "#06b6d4",
+    cor_botao_compra: "#4f46e5",
+    colunas: 3,
+    estilo_cards: "elevado"
+  },
+  {
+    numero: 120,
+    codigo: "TEMA 120",
+    nome: "Mobiliário & Equipamentos Pesados",
+    categoria: "Casa, Móveis, Decoração e Eletrodomésticos",
+    cor_primaria: "#1e293b",
+    cor_secundaria: "#f59e0b",
+    cor_botao_compra: "#ea580c",
+    colunas: 3,
+    estilo_cards: "clinico_retangular"
+  },
+  {
+    numero: 145,
+    codigo: "TEMA 145",
+    nome: "Tecnologia Médica & Monitores",
+    categoria: "Eletrônicos, jogos, games e brinquedos",
+    cor_primaria: "#090d16",
+    cor_secundaria: "#10b981",
+    cor_botao_compra: "#e11d48",
+    colunas: 4,
+    estilo_cards: "elevado"
+  },
+  {
+    numero: 183,
+    codigo: "TEMA 183",
+    nome: "Institucional B2B Atacado",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#172554",
+    cor_secundaria: "#38bdf8",
+    cor_botao_compra: "#1d4ed8",
+    colunas: 3,
+    estilo_cards: "clinico_retangular"
+  },
+  {
+    numero: 195,
+    codigo: "TEMA 195",
+    nome: "Ultra Conversão Vitrine Rápida",
+    categoria: "Perfumaria, cosméticos, beleza e saúde",
+    cor_primaria: "#065f46",
+    cor_secundaria: "#34d399",
+    cor_botao_compra: "#dc2626",
+    colunas: 4,
+    estilo_cards: "arredondado"
+  }
+];

@@ -40,15 +40,16 @@ export function CatalogExplorer({
   initialMarcaSlug,
   initialBusca
 }: CatalogExplorerProps) {
-  const { publicProducts, storeSettings } = useStoreData();
+  const { publicProducts, categories: dynamicCategories, storeSettings, activeTheme } = useStoreData();
+  const activeCategories = dynamicCategories.length > 0 ? dynamicCategories.filter((c) => c.ativa !== false) : categories;
   const [sortBy, setSortBy] = useState<SortOption>("relevancia");
   const [onlyUrgentStock, setOnlyUrgentStock] = useState(false);
   const [brandSearch, setBrandSearch] = useState("");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const activeCategory = useMemo(
-    () => categories.find((c) => c.slug === initialCatSlug),
-    [categories, initialCatSlug]
+    () => activeCategories.find((c) => c.slug === initialCatSlug),
+    [activeCategories, initialCatSlug]
   );
 
   const activeBrand = useMemo(
@@ -146,26 +147,27 @@ export function CatalogExplorer({
   const hasAnyFilter = hasUrlFilters || onlyUrgentStock;
 
   return (
-    <div className="flex-1 bg-slate-50">
-      {/* Faixa Comercial Compacta (Inspiração Hospicenter — Sem Banner Gigante) */}
+    <div className="flex-1">
+      {/* Faixa Comercial Compacta (Controlável pelo Tema Ativo) */}
+      {activeTheme.exibir_faixa_beneficios && (
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 py-2.5 grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
           <div className="flex items-center gap-2 text-slate-700">
             <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
-              <strong>PIX com Desconto</strong> • Aprovação Imediata
+              <strong>PIX &amp; Banco do Brasil</strong> • QR Code Oficial
             </span>
           </div>
           <div className="flex items-center gap-2 text-slate-700">
             <CreditCard className="w-4 h-4 text-blue-900 shrink-0" />
             <span>
-              <strong>Até {storeSettings.cartao_max_parcelas}x no Cartão</strong> ou Boleto PJ
+              <strong>Até {storeSettings.cartao_max_parcelas}x Cielo</strong> ({storeSettings.cartao_parcelas_sem_juros}x s/ juros)
             </span>
           </div>
           <div className="flex items-center gap-2 text-slate-700">
             <Truck className="w-4 h-4 text-red-600 shrink-0" />
             <span>
-              <strong>Entrega Nacional</strong> • Correios &amp; Carga Médica
+              <strong>Correios &amp; Eucatur</strong> • Entrega Nacional
             </span>
           </div>
           <div className="flex items-center gap-2 text-slate-700">
@@ -176,6 +178,7 @@ export function CatalogExplorer({
           </div>
         </div>
       </div>
+      )}
 
       {/* Pílulas Rápidas de Categorias Médicas Acima da Dobra */}
       <div className="bg-slate-100/80 border-b border-slate-200">
@@ -190,7 +193,7 @@ export function CatalogExplorer({
           >
             Todos ({publicProducts.length})
           </Link>
-          {categories.map((cat) => {
+          {activeCategories.map((cat) => {
             const active = initialCatSlug === cat.slug;
             return (
               <Link
@@ -333,7 +336,7 @@ export function CatalogExplorer({
                     <ChevronRight className="w-3 h-3 opacity-60" />
                   </Link>
                 </li>
-                {categories.map((cat) => (
+                {activeCategories.map((cat) => (
                   <li key={cat.id}>
                     <Link
                       href={`/?categoria=${cat.slug}${
@@ -435,7 +438,11 @@ export function CatalogExplorer({
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 ${
+                  activeTheme.colunas_vitrine === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"
+                } gap-4`}
+              >
                 {filteredProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

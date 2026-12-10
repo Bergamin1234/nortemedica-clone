@@ -1,46 +1,298 @@
 import { SITE_CONFIG } from "@/lib/constants";
 import type {
+  AbandonedCartRecord,
+  AdminAuditLogEntry,
   AdminTaskNotice,
+  AffiliateRecord,
+  AutoEmailTemplate,
   CouponRecord,
   CustomerRecord,
   FunnelStats,
   OrderRecord,
   ProductOverride,
   ProductQuestion,
+  SearchTermLog,
+  StoreCustomPage,
   StoreGeneralSettings,
   TimelineEvent,
-  VisitorSession
+  VisitorSession,
+  WholesalePromotionRule
 } from "@/lib/types";
 
+// Tabela real de juros automáticos da Cielo (Gateway 17 extraído da LojaVirtual oficial)
+export const OFFICIAL_CIELO_INTEREST_TABLE: Record<number, number> = {
+  1: 0,
+  2: 0,
+  3: 0,
+  4: 7.76,
+  5: 8.19,
+  6: 8.92,
+  7: 9.41,
+  8: 9.47,
+  9: 9.78,
+  10: 9.99,
+  11: 10.65,
+  12: 11.43
+};
+
 export const DEFAULT_STORE_SETTINGS: StoreGeneralSettings = {
-  nome_loja: SITE_CONFIG.nome,
+  nome_loja: "NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA.",
+  razao_social: "NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA",
+  representante_legal: "Jonatas da Silva Ferreira",
+  inscricao_estadual: "00000001282964",
+  plano_atual: "Loja Mais 300 (Ilimitado na Nova Plataforma)",
+  limite_produtos_plano: 300,
   dominio_principal: "www.nortemedica.com.br",
   ssl_ativo: true,
   em_manutencao: false,
+  estilo_negocio: "loja_padrao",
   mensagem_manutencao:
     "Estamos atualizando nosso catálogo médico-hospitalar. Voltamos em instantes ou atenda-se pelo WhatsApp Comercial.",
-  alerta_acabando_ativo: true,
-  estoque_minimo_padrao: 5,
+  descricao_seo:
+    "Produtos e Equipamentos Médicos Hospitalar e Laboratorial e Assistência Técnica",
+  palavras_chave_seo:
+    "Laboratório, Hospitalar, hospital, Medica, dental, medico, loja de produtos medicos laboratorial em porto velho, nortemedica, norte medica, sinnowa, biotecnica, sercon, instramed, nortemedica em rondonia, Produtos Medicos Hospitalar, Autoclaves Horizontal, Monitor Multiparametrico, Balança eletronica digital antropometrica, cardioversor desfibrilador, desfibrilador, sensor para oximetria de pulso, cardioversor, Ventilador Pulmonar mecânico, Instramed, Magnamed, SERCON, ASSISTÊNCIA TÉCNICA",
+
   cnpj: SITE_CONFIG.cnpj,
-  telefone: SITE_CONFIG.telefone,
-  whatsapp: SITE_CONFIG.whatsapp,
-  email: SITE_CONFIG.email,
-  endereco: SITE_CONFIG.endereco,
+  telefone: "(69) 3222-5705",
+  telefone_secundario: "(69) 3222-6544",
+  whatsapp: "5569993668204",
+  whatsapp_flutuante_ativo: true,
+  whatsapp_mensagem_padrao:
+    "Olá, tudo bem? Gostaria de ter mais informações sobre ",
+  horario_atendimento: "Horário Comercial (Segunda a Sexta, 08h às 18h)",
+  email: "licita@nortemedica.com.br",
+  email_remetente_nome: "NORTEMEDICA",
+  email_remetente_endereco: "contato@nortemedica.com.br",
+  email_cadastro: "nortemedica@nortemedica.com",
+  endereco:
+    "Av. Guanabara, 1275 (sub esquina com Almirante Barroso) - Nossa Senhora das Graças - Porto Velho - RO - CEP 76804-131",
+  facebook_url: "https://www.facebook.com/nortemedica.comercio",
+  instagram_url: "https://www.instagram.com/nortemedica/",
+  pinterest_url: "https://br.pinterest.com/pin/592012313503531882/",
+
+  // PIX Oficial extraído da LojaVirtual (Gateway 7 - ID 63413)
   pix_ativo: true,
-  pix_chave: SITE_CONFIG.chavePix,
-  pix_desconto_padrao: 5,
+  pix_tipo_chave: "E-mail",
+  pix_chave: "financeiro@nortemedica.com",
+  pix_beneficiario: "NORTEMEDICA COM E REPRESENTAÇÕES LTDA",
+  pix_desconto_padrao: 0,
+
+  // Depósito Bancário Oficial extraído da LojaVirtual (Gateway 7 - ID 25800)
+  deposito_ativo: true,
+  deposito_banco: "Banco do Brasil (001)",
+  deposito_agencia: "0102-3",
+  deposito_conta: "112802-7 (Op. 001 Conta Corrente)",
+  deposito_titular: "NORTEMEDICA COM E REPR LTDA (CNPJ: 06.253.085/0001-04)",
+  deposito_desconto_pct: 0,
+
+  // Cielo Cartões Oficial extraído da LojaVirtual (Gateway 17)
   cartao_ativo: true,
+  cartao_gateway_nome: "Cielo (Análise de Risco Ativa)",
   cartao_max_parcelas: 12,
   cartao_parcelas_sem_juros: 3,
+  cartao_parcela_minima: 30,
+  cartao_tabela_juros: OFFICIAL_CIELO_INTEREST_TABLE,
   cartao_taxa_juros_mensal: 1.99,
   cartao_taxa_operadora_pct: 3.49,
+
   boleto_ativo: true,
-  boleto_prazo_dias: 3
+  boleto_prazo_dias: 3,
+
+  // Funções Avançadas & Aplicativos Reais
+  alerta_acabando_ativo: true,
+  estoque_minimo_padrao: 5,
+  vendas_pf_pj: true,
+  compra_sem_cadastro: true,
+  preco_avista_destaque: true,
+  prazo_cancelamento_auto_dias: 10,
+  valor_minimo_pedido: 0,
+  mostrar_estoque_vitrine: true,
+  ocultar_produtos_sem_estoque: false,
+  tambem_comprou_ativo: true,
+  google_shopping_ativo: true,
+  facebook_pixel_ativo: true,
+  facebook_pixel_id: "https://www.facebook.com/nortemedica.comercio",
+  script_head_custom: "",
+  script_body_custom:
+    '<script src="https://metrics.datatraceo.com/js/loja-virtual-a668eb.js" async></script>',
+
+  notificar_novo_cadastro: true,
+  notificar_pagamento_aprovado: true,
+  notificar_encomenda_entregue: true,
+  notificar_estoque_critico: true
 };
 
+// Promoções reais extraídas de /admin_loja/atacado/listar_promocoes/
+export const INITIAL_WHOLESALE_PROMOTIONS: WholesalePromotionRule[] = [
+  {
+    id: "promo-14729",
+    codigo: "14729",
+    nome_regra: "MASCARA E PRESILHA (Atacado & Varejo por Grupo)",
+    modalidade: "grupo_atacado",
+    desconto_pct: 15,
+    valor_minimo: 0,
+    ativo: true
+  },
+  {
+    id: "promo-3794",
+    codigo: "3794",
+    nome_regra: "Umidificador Ultra-Sônico Allergy Free Dual G-Tech (Desconto por Compra)",
+    modalidade: "valor_compra",
+    desconto_pct: 10,
+    valor_minimo: 250,
+    ativo: true
+  }
+];
+
+// Páginas Institucionais reais extraídas de Configurações Gerais -> Páginas da Loja
+export const INITIAL_CUSTOM_PAGES: StoreCustomPage[] = [
+  {
+    id: "pg-2017267",
+    codigo: "2017267",
+    titulo: "POLÍTICA DE DEVOLUÇÃO",
+    slug: "politica-de-devolucao",
+    ativa: true,
+    conteudo: `A NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA. (CNPJ 06.253.085/0001-04) garante total transparência e respeito ao Código de Defesa do Consumidor e às normas sanitárias vigentes para equipamentos e suprimentos médico-hospitalares.
+
+1. Prazo para Troca ou Arrependimento:
+Solicitações de devolução por arrependimento podem ser registradas em até 7 (sete) dias corridos após o recebimento da mercadoria, desde que o equipamento ou insumo esteja lacrado em sua embalagem original, sem indícios de uso clínico e acompanhado da respectiva Nota Fiscal (NF-e).
+
+2. Garantia Técnica e Assistência Autorizada:
+Em caso de defeito de fabricação, nossa Engenharia Clínica própria em Porto Velho/RO realiza o suporte técnico e encaminhamento junto ao fabricante oficial dentro do prazo de garantia de cada equipamento.
+
+3. Atendimento Rápido:
+Entre em contato pelos telefones (69) 3222-5705 / WhatsApp (69) 99366-8204 ou e-mail contato@nortemedica.com.br informando o número do pedido.`
+  },
+  {
+    id: "pg-2014014",
+    codigo: "2014014",
+    titulo: "REGISTRO ANVISA",
+    slug: "registro-anvisa",
+    ativa: true,
+    conteudo: `Conformidade Sanitária e Regulamentação ANVISA — Norte Médica
+
+A NORTEMEDICA COMERCIO E REPRESENTAÇÕES LTDA. atua regularmente no comércio atacadista e varejista de instrumentos, materiais e equipamentos médico-hospitalares, cirúrgicos e laboratoriais, trabalhando exclusivamente com fabricantes homologados pela Agência Nacional de Vigilância Sanitária (ANVISA) e certificação INMETRO quando aplicável.
+
+• Rastreabilidade de Lote e Número de Série na Nota Fiscal Eletrônica (NF-e);
+• Autorização de Funcionamento e Licenciamento Sanitário vigentes;
+• Suporte documental completo para processos de Licitação Pública, Pregões Eletrônicos, Hospitais e Clínicas em todo o território nacional (licita@nortemedica.com.br).`
+  },
+  {
+    id: "pg-125291",
+    codigo: "125291",
+    titulo: "QUEM SOMOS",
+    slug: "quem-somos",
+    ativa: true,
+    conteudo: `Fundada em Porto Velho/RO (Av. Guanabara, 1275 - Bairro Nossa Senhora das Graças), a Norte Médica é referência na distribuição de equipamentos hospitalares, laboratoriais, UTI neonatal, esterilização/autoclaves, cardiologia e engenharia clínica autorizada, atendendo clínicas, hospitais e profissionais da saúde em todo o Brasil.`
+  },
+  {
+    id: "pg-331073",
+    codigo: "331073",
+    titulo: "GALERIA",
+    slug: "galeria",
+    ativa: false,
+    conteudo: `Galeria institucional de equipamentos, showroom e laboratório de engenharia clínica da Norte Médica.`
+  }
+];
+
+export const INITIAL_AUTO_EMAILS: AutoEmailTemplate[] = [
+  {
+    codigo: "01",
+    titulo: "Confirmação de Novo Pedido Recebido",
+    gatilho: "Imediatamente após finalizar o checkout",
+    assunto: "[Norte Médica] Recebemos seu pedido #{codigo_pedido}",
+    ativo: true
+  },
+  {
+    codigo: "03",
+    titulo: "Confirmação de Pagamento Aprovado",
+    gatilho: "Quando o status muda para Pago",
+    assunto: "[Norte Médica] Pagamento confirmado — Pedido #{codigo_pedido}",
+    ativo: true
+  },
+  {
+    codigo: "07",
+    titulo: "Pedido Enviado + Código de Rastreamento",
+    gatilho: "Ao inserir o código de rastreio e marcar como Enviado",
+    assunto: "[Norte Médica] Seu pedido #{codigo_pedido} está a caminho!",
+    ativo: true
+  },
+  {
+    codigo: "29",
+    titulo: "Recuperação de Carrinho Abandonado (24h)",
+    gatilho: "24 horas após abandono do carrinho sem concluir compra",
+    assunto: "[Norte Médica] Seus equipamentos médicos continuam reservados no carrinho",
+    ativo: true
+  },
+  {
+    codigo: "42",
+    titulo: "Alerta Interno de Estoque Crítico",
+    gatilho: "Quando um produto atinge o estoque mínimo configurado",
+    assunto: "[Alerta Gestor] Produto com estoque crítico na loja",
+    ativo: true
+  },
+  {
+    codigo: "64",
+    titulo: "Solicitação de Avaliação pós-entrega (+4 dias)",
+    gatilho: "4 dias após encomenda marcada como Entregue",
+    assunto: "[Norte Médica] Como foi sua experiência com nossos equipamentos?",
+    ativo: true
+  }
+];
+
+export const INITIAL_ABANDONED_CARTS: AbandonedCartRecord[] = [
+  {
+    id: "ab-1",
+    nome_cliente: "Hospital Regional São Francisco",
+    email: "compras@hrsaofrancisco.com.br",
+    telefone: "(69) 99210-4418",
+    cidade_uf: "Ji-Paraná - RO",
+    valor_total: 1850,
+    itens_resumo: "2x Resistência Autoclave 8000W + 1x Guarnição Silicone Sercon",
+    email_recuperacao_enviado: true,
+    updated_at: new Date(Date.now() - 18 * 3600 * 1000).toISOString()
+  },
+  {
+    id: "ab-2",
+    nome_cliente: "Clínica Médica Bem Estar",
+    email: "atendimento@clinicabemestarac.com.br",
+    telefone: "(68) 99945-7712",
+    cidade_uf: "Rio Branco - AC",
+    valor_total: 700,
+    itens_resumo: "2x Frasco Plástico 5 Litros com Tampa Nevoni",
+    email_recuperacao_enviado: false,
+    updated_at: new Date(Date.now() - 5 * 3600 * 1000).toISOString()
+  }
+];
+
+export const INITIAL_SEARCH_LOGS: SearchTermLog[] = [
+  { termo: "autoclave", buscas: 142, ultima_busca: new Date().toISOString() },
+  { termo: "desfibrilador dea", buscas: 98, ultima_busca: new Date().toISOString() },
+  { termo: "guarnição sercon", buscas: 84, ultima_busca: new Date().toISOString() },
+  { termo: "berço aquecido", buscas: 67, ultima_busca: new Date().toISOString() },
+  { termo: "lavadora ultrassônica", buscas: 61, ultima_busca: new Date().toISOString() },
+  { termo: "incubadora neonatal", buscas: 53, ultima_busca: new Date().toISOString() },
+  { termo: "tubo silicone", buscas: 49, ultima_busca: new Date().toISOString() },
+  { termo: "monitor multiparamétrico", buscas: 44, ultima_busca: new Date().toISOString() }
+];
+
+export const INITIAL_AUDIT_LOGS: AdminAuditLogEntry[] = [
+  {
+    id: "log-1",
+    usuario: "nortemedica",
+    acao: "Sincronização Inicial LojaVirtual",
+    detalhe:
+      "Contratos Correios (03220/03298), Eucatur RO/AC, PIX financeiro@nortemedica.com, Cielo 12x e TEMA 13 carregados.",
+    created_at: new Date().toISOString()
+  }
+];
+
+export const INITIAL_AFFILIATES: AffiliateRecord[] = [];
+
 export const INITIAL_LOW_STOCK_OVERRIDES: Record<number, ProductOverride> = {
-  1: { estoque: 3, estoque_minimo: 5, alerta_acabando: true, desconto_pix: 5 },
-  11: { estoque: 2, estoque_minimo: 4, alerta_acabando: true, desconto_pix: 5 },
+  1: { estoque: 3, estoque_minimo: 5, alerta_acabando: true },
+  11: { estoque: 2, estoque_minimo: 4, alerta_acabando: true },
   12: { estoque: 4, estoque_minimo: 5, alerta_acabando: true },
   25: { estoque: 2, estoque_minimo: 5, alerta_acabando: true }
 };
@@ -53,18 +305,8 @@ export const DEFAULT_COUPONS: CouponRecord[] = [
     tipo: "percentual",
     valor: 5,
     valor_minimo_pedido: 300,
-    usos: 8,
-    ativo: true
-  },
-  {
-    id: "cup-clinica100",
-    codigo: "CLINICA100",
-    descricao: "R$ 100,00 OFF para pedidos acima de R$ 2.000,00",
-    tipo: "fixo",
-    valor: 100,
-    valor_minimo_pedido: 2000,
-    usos: 3,
-    ativo: true
+    usos: 0,
+    ativo: false
   }
 ];
 
@@ -110,7 +352,7 @@ export const INITIAL_PRODUCT_QUESTIONS: ProductQuestion[] = [
     produto_nome: "INCUBADORA NEONATAL ESTACIONARIA",
     produto_slug: "incubadora_neonatal_estacionaria_",
     produto_sku: "9248549",
-    nome_cliente: " Roberto Almeida — Compras UTI Neonatal",
+    nome_cliente: "Roberto Almeida — Compras UTI Neonatal",
     email_cliente: "compras@institutoneovida.org.br",
     telefone_cliente: "(65) 99205-1944",
     cidade_uf: "Cuiabá - MT",
@@ -139,19 +381,18 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     cidade: "Porto Velho",
     estado: "RO",
     subtotal: 8000,
-    frete_tipo: "Correios SEDEX",
-    frete_valor: 62.5,
-    desconto: 400,
+    frete_tipo: "EUCATUR CARGAS E ENCOMENDAS (RO Capital e Interior)",
+    frete_valor: 80,
+    desconto: 0,
     taxas: 0,
-    cupom_codigo: "HOSPITAL5",
-    total: 7662.5,
+    total: 8080,
     metodo_pagamento: "PIX",
     status_pagamento: "Pago",
     status_pedido: "Aguardando envio",
     observacoes: "Emitir NF-e com destaque do número de série do DEA.",
     created_at: daysAgoIso(0, 3),
     dados_pagamento: {
-      chave_pix: SITE_CONFIG.chavePix
+      chave_pix: "financeiro@nortemedica.com"
     },
     itens: [
       {
@@ -179,11 +420,11 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     cidade: "Rio Branco",
     estado: "AC",
     subtotal: 1900,
-    frete_tipo: "Correios PAC",
-    frete_valor: 84.9,
+    frete_tipo: "EUCATUR CARGAS ACRE",
+    frete_valor: 80,
     desconto: 0,
-    taxas: 66.31,
-    total: 1984.9,
+    taxas: 0,
+    total: 1980,
     metodo_pagamento: "CARTAO",
     status_pagamento: "Pago",
     status_pedido: "Enviado",
@@ -191,7 +432,7 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     created_at: daysAgoIso(1, 6),
     dados_pagamento: {
       parcelas: 3,
-      valor_parcela: 661.63
+      valor_parcela: 660
     },
     itens: [
       {
@@ -221,16 +462,16 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     subtotal: 1050,
     frete_tipo: "Correios SEDEX",
     frete_valor: 118.4,
-    desconto: 52.5,
+    desconto: 0,
     taxas: 0,
-    total: 1115.9,
+    total: 1168.4,
     metodo_pagamento: "PIX",
     status_pagamento: "Pago",
     status_pedido: "Atrasado",
     codigo_rastreio: "SX219048332BR",
     created_at: daysAgoIso(4, 2),
     dados_pagamento: {
-      chave_pix: SITE_CONFIG.chavePix
+      chave_pix: "financeiro@nortemedica.com"
     },
     itens: [
       {
@@ -258,17 +499,17 @@ export const INITIAL_ORDERS: OrderRecord[] = [
     cidade: "Porto Velho",
     estado: "RO",
     subtotal: 1500,
-    frete_tipo: "Retirada na Loja (Porto Velho - RO)",
+    frete_tipo: "Retirada na Loja",
     frete_valor: 0,
     desconto: 0,
-    taxas: 14.5,
+    taxas: 0,
     total: 1500,
-    metodo_pagamento: "BOLETO",
+    metodo_pagamento: "DEPOSITO",
     status_pagamento: "Pago",
     status_pedido: "Entregue",
     created_at: daysAgoIso(7, 4),
     dados_pagamento: {
-      vencimento: "05/12/2026"
+      dados_bancarios: "Banco do Brasil Ag. 0102-3 CC 112802-7"
     },
     itens: [
       {
@@ -308,7 +549,7 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     cidade: "Porto Velho",
     estado: "RO",
     total_pedidos: 1,
-    total_gasto: 7662.5,
+    total_gasto: 8080,
     created_at: daysAgoIso(10)
   },
   {
@@ -326,7 +567,7 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     cidade: "Rio Branco",
     estado: "AC",
     total_pedidos: 1,
-    total_gasto: 1984.9,
+    total_gasto: 1980,
     created_at: daysAgoIso(8)
   },
   {
@@ -344,7 +585,7 @@ export const INITIAL_CUSTOMERS: CustomerRecord[] = [
     cidade: "São Paulo",
     estado: "SP",
     total_pedidos: 1,
-    total_gasto: 1115.9,
+    total_gasto: 1168.4,
     created_at: daysAgoIso(6)
   },
   {
@@ -385,10 +626,10 @@ export const INITIAL_TIMELINE: TimelineEvent[] = [
     tipo: "novo_pedido",
     titulo: "Novo Pedido #NM-20261209-H8K2 realizado",
     descricao:
-      "Clínica Cardiológica Vida Plena Ltda adquiriu DEA Desfibrilador Toth 5800 via PIX.",
+      "Clínica Cardiológica Vida Plena Ltda adquiriu DEA Desfibrilador Toth 5800 via PIX (Eucatur RO).",
     referencia_id: "NM-20261209-H8K2",
     cliente_nome: "Clínica Cardiológica Vida Plena Ltda",
-    valor: 7662.5,
+    valor: 8080,
     lido: false,
     created_at: daysAgoIso(0, 3)
   },
@@ -408,12 +649,12 @@ export const INITIAL_TIMELINE: TimelineEvent[] = [
   {
     id: "tl-4",
     tipo: "novo_pedido",
-    titulo: "Pedido #NM-20261208-M4P9 despachado (QF849201745BR)",
+    titulo: "Pedido #NM-20261208-M4P9 despachado via EUCATUR CARGAS ACRE",
     descricao:
-      "Centro Cirúrgico Integrado do Norte S/A — 2x Resistência Autoclave 8000W enviado via Correios PAC.",
+      "Centro Cirúrgico Integrado do Norte S/A — 2x Resistência Autoclave 8000W (Cartão Cielo 3x sem juros).",
     referencia_id: "NM-20261208-M4P9",
     cliente_nome: "Centro Cirúrgico Integrado do Norte S/A",
-    valor: 1984.9,
+    valor: 1980,
     lido: true,
     created_at: daysAgoIso(1, 6)
   },
@@ -429,18 +670,6 @@ export const INITIAL_TIMELINE: TimelineEvent[] = [
     cliente_nome: "Roberto Almeida",
     lido: true,
     created_at: daysAgoIso(2, 5)
-  },
-  {
-    id: "tl-6",
-    tipo: "novo_pedido",
-    titulo: "Novo Pedido #NM-20261205-A9T1 confirmado",
-    descricao:
-      "Dr. Henrique Mendonça (São Paulo/SP) — 3x Frasco Plástico 5L Nevoni via Correios SEDEX.",
-    referencia_id: "NM-20261205-A9T1",
-    cliente_nome: "Dr. Henrique Mendonça",
-    valor: 1115.9,
-    lido: true,
-    created_at: daysAgoIso(4, 2)
   }
 ];
 
@@ -449,7 +678,7 @@ export const INITIAL_VISITORS: VisitorSession[] = [
     id: "vis-1",
     minutos_atras: 1,
     identificacao: "Visitante #8492 (Hospitalar PJ)",
-    tela_acessada: "/produto/dea_desfibrilador_externo_automatico_toth_5800",
+    tela_acessada: "/produto/_dea_desfibrilador_externo_automatico_toth_5800",
     cidade: "Porto Velho",
     uf: "RO",
     dispositivo: "Desktop",
@@ -480,8 +709,8 @@ export const INITIAL_VISITORS: VisitorSession[] = [
     minutos_atras: 9,
     identificacao: "Visitante #8485",
     tela_acessada: "/carrinho",
-    cidade: "Cuiabá",
-    uf: "MT",
+    cidade: "Rio Branco",
+    uf: "AC",
     dispositivo: "Desktop",
     timestamp: new Date(Date.now() - 540_000).toISOString()
   },
@@ -494,26 +723,6 @@ export const INITIAL_VISITORS: VisitorSession[] = [
     uf: "MG",
     dispositivo: "Desktop",
     timestamp: new Date(Date.now() - 840_000).toISOString()
-  },
-  {
-    id: "vis-6",
-    minutos_atras: 19,
-    identificacao: "Visitante #8477",
-    tela_acessada: "/?categoria=desfibriladores-cardioversores",
-    cidade: "Curitiba",
-    uf: "PR",
-    dispositivo: "Mobile",
-    timestamp: new Date(Date.now() - 1_140_000).toISOString()
-  },
-  {
-    id: "vis-7",
-    minutos_atras: 24,
-    identificacao: "Visitante #8471",
-    tela_acessada: "/produto/incubadora_neonatal_estacionaria_",
-    cidade: "Rio Branco",
-    uf: "AC",
-    dispositivo: "Desktop",
-    timestamp: new Date(Date.now() - 1_440_000).toISOString()
   }
 ];
 
@@ -521,8 +730,8 @@ export const INITIAL_STATE_ACCESS_MAP: Record<string, number> = {
   RO: 482,
   SP: 318,
   AM: 214,
+  AC: 196,
   MT: 176,
-  AC: 164,
   MG: 142,
   PR: 118,
   PA: 112,
@@ -550,19 +759,20 @@ export const INITIAL_STATE_ACCESS_MAP: Record<string, number> = {
 export const INITIAL_FUNNEL_STATS: FunnelStats = {
   visitantes_unicos: 1840,
   acesso_produto: 1195,
-  acesso_carrinho: 284,
-  cadastros: 118,
-  pedidos: 46,
+  acesso_carrinho: 384,
+  cadastros: 384,
+  pedidos: 264,
   pageviews: 5620
 };
 
 export const INITIAL_ADMIN_NOTICES: AdminTaskNotice[] = [
   {
     id: "notice-1",
-    titulo: "Conferir tabela de frete para autoclaves e berços aquecidos (> 30 kg)",
-    descricao: "Validar regras de cubagem nacional na aba Configurações > Formas de Envio.",
+    titulo: "Integração Correios API (Cartão 0079840280) e Tabelas Eucatur RO/AC",
+    descricao: "Contratos SEDEX (03220) e PAC (03298) sincronizados em Configurações > Formas de Envio.",
+    nivel: "informacao",
     urgente: false,
     concluida: false,
-    created_at: daysAgoIso(1)
+    created_at: daysAgoIso(0)
   }
 ];

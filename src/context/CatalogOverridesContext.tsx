@@ -1,25 +1,48 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getAllProducts } from "@/lib/catalog";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from "react";
+import { getAllCategories, getAllProducts } from "@/lib/catalog";
 import { SITE_CONFIG } from "@/lib/constants";
 import { DEFAULT_SHIPPING_SETTINGS } from "@/lib/shipping/carriers-default";
 import { estimateProductDimensions } from "@/lib/shipping/calculator";
 import {
   DEFAULT_COUPONS,
   DEFAULT_STORE_SETTINGS,
+  INITIAL_ABANDONED_CARTS,
   INITIAL_ADMIN_NOTICES,
+  INITIAL_AFFILIATES,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_AUTO_EMAILS,
+  INITIAL_CUSTOM_PAGES,
   INITIAL_CUSTOMERS,
   INITIAL_FUNNEL_STATS,
   INITIAL_LOW_STOCK_OVERRIDES,
   INITIAL_ORDERS,
   INITIAL_PRODUCT_QUESTIONS,
+  INITIAL_SEARCH_LOGS,
   INITIAL_STATE_ACCESS_MAP,
   INITIAL_TIMELINE,
-  INITIAL_VISITORS
+  INITIAL_VISITORS,
+  INITIAL_WHOLESALE_PROMOTIONS
 } from "@/lib/store-defaults";
+import {
+  type CatalogTemplatePreset,
+  INITIAL_SAVED_THEMES
+} from "@/lib/themes-defaults";
 import type {
+  AbandonedCartRecord,
+  AdminAuditLogEntry,
   AdminTaskNotice,
+  AffiliateRecord,
+  AutoEmailTemplate,
+  Category,
   CouponRecord,
   CustomerRecord,
   FunnelStats,
@@ -27,26 +50,39 @@ import type {
   Product,
   ProductOverride,
   ProductQuestion,
+  SearchTermLog,
   ShippingSettings,
+  StoreCustomPage,
   StoreGeneralSettings,
+  StoreThemeConfig,
   TimelineEvent,
-  VisitorSession
+  VisitorSession,
+  WholesalePromotionRule
 } from "@/lib/types";
 
 const KEYS = {
   OVERRIDES: "nortemedica_product_overrides_v3",
   LEGACY_OVERRIDES: "nortemedica_product_overrides",
   CUSTOM_PRODUCTS: "nortemedica_custom_products_v1",
-  ORDERS: "nortemedica_orders_v3",
+  CATEGORIES: "nortemedica_categories_v1",
+  ORDERS: "nortemedica_orders_v4",
   LEGACY_ORDERS: "nortemedica_orders",
-  CUSTOMERS: "nortemedica_customers_v1",
+  ABANDONED: "nortemedica_abandoned_carts_v1",
+  CUSTOMERS: "nortemedica_customers_v2",
+  AFFILIATES: "nortemedica_affiliates_v1",
   QUESTIONS: "nortemedica_questions_v1",
-  TIMELINE: "nortemedica_timeline_v1",
-  SHIPPING: "nortemedica_shipping_settings_v1",
-  SETTINGS: "nortemedica_general_settings_v1",
-  COUPONS: "nortemedica_coupons_v1",
-  FUNNEL: "nortemedica_funnel_v1",
-  NOTICES: "nortemedica_admin_notices_v1",
+  TIMELINE: "nortemedica_timeline_v2",
+  SHIPPING: "nortemedica_shipping_settings_v2",
+  SETTINGS: "nortemedica_general_settings_v2",
+  THEMES: "nortemedica_saved_themes_v1",
+  COUPONS: "nortemedica_coupons_v2",
+  PROMOTIONS: "nortemedica_wholesale_promos_v1",
+  PAGES: "nortemedica_custom_pages_v1",
+  AUTO_EMAILS: "nortemedica_auto_emails_v1",
+  SEARCH_LOGS: "nortemedica_search_logs_v1",
+  AUDIT_LOGS: "nortemedica_audit_logs_v1",
+  FUNNEL: "nortemedica_funnel_v2",
+  NOTICES: "nortemedica_admin_notices_v2",
   VISITORS: "nortemedica_visitors_v1",
   STATE_MAP: "nortemedica_state_map_v1"
 };
@@ -90,8 +126,8 @@ export function mergeProductWithOverride(
       sob_consulta: baseSobConsulta,
       oferta: product.oferta ?? baseOferta,
       desconto_pix: product.desconto_pix ?? defaultPixDiscount,
-      max_parcelas: product.max_parcelas ?? SITE_CONFIG.maxParcelasCartao,
-      parcelas_sem_juros: product.parcelas_sem_juros ?? SITE_CONFIG.parcelasSemJuros
+      max_parcelas: product.max_parcelas ?? 12,
+      parcelas_sem_juros: product.parcelas_sem_juros ?? 3
     };
   }
 
@@ -108,9 +144,7 @@ export function mergeProductWithOverride(
         : 0;
 
   const maxParcelas =
-    ov.max_parcelas !== undefined
-      ? ov.max_parcelas
-      : (product.max_parcelas ?? SITE_CONFIG.maxParcelasCartao);
+    ov.max_parcelas !== undefined ? ov.max_parcelas : (product.max_parcelas ?? 12);
 
   const priceOrInstallmentsChanged =
     (ov.preco_por !== undefined && ov.preco_por !== product.preco_por) ||
@@ -163,6 +197,10 @@ export function mergeProductWithOverride(
     nome: ov.nome !== undefined ? ov.nome : product.nome,
     slug: ov.slug !== undefined ? ov.slug : product.slug,
     sku: ov.sku !== undefined ? ov.sku : product.sku,
+    gtin_ean: ov.gtin_ean !== undefined ? ov.gtin_ean : product.gtin_ean,
+    ncm: ov.ncm !== undefined ? ov.ncm : product.ncm,
+    palavras_chave:
+      ov.palavras_chave !== undefined ? ov.palavras_chave : product.palavras_chave,
     subcategoria: ov.subcategoria !== undefined ? ov.subcategoria : product.subcategoria,
     marca_nome: marcaNome,
     marca_slug: ov.marca_nome ? slugifyText(marcaNome) : product.marca_slug,
@@ -184,10 +222,12 @@ export function mergeProductWithOverride(
       ov.registro_anvisa !== undefined ? ov.registro_anvisa : product.registro_anvisa,
     garantia_meses:
       ov.garantia_meses !== undefined ? ov.garantia_meses : product.garantia_meses,
+    variacoes: ov.variacoes !== undefined ? ov.variacoes : product.variacoes,
     seo_titulo: ov.seo_titulo !== undefined ? ov.seo_titulo : product.seo_titulo,
     seo_descricao: ov.seo_descricao !== undefined ? ov.seo_descricao : product.seo_descricao,
     preco_por: precoPor,
     preco_de: precoDe,
+    preco_custo: ov.preco_custo !== undefined ? ov.preco_custo : product.preco_custo,
     sob_consulta: sobConsulta,
     desconto_pix:
       ov.desconto_pix !== undefined
@@ -199,26 +239,45 @@ export function mergeProductWithOverride(
     parcelas_sem_juros:
       ov.parcelas_sem_juros !== undefined
         ? ov.parcelas_sem_juros
-        : (product.parcelas_sem_juros ?? SITE_CONFIG.parcelasSemJuros),
+        : (product.parcelas_sem_juros ?? 3),
     lancamento: ov.lancamento !== undefined ? ov.lancamento : product.lancamento,
     destaque: ov.destaque !== undefined ? ov.destaque : product.destaque,
     oferta,
     estoque: mergedEstoque,
     estoque_minimo: mergedEstoqueMin,
+    disponibilizar_sem_estoque:
+      ov.disponibilizar_sem_estoque !== undefined
+        ? ov.disponibilizar_sem_estoque
+        : product.disponibilizar_sem_estoque,
+    quantidade_minima_compra:
+      ov.quantidade_minima_compra !== undefined
+        ? ov.quantidade_minima_compra
+        : product.quantidade_minima_compra,
+    prioridade_exibicao:
+      ov.prioridade_exibicao !== undefined
+        ? ov.prioridade_exibicao
+        : product.prioridade_exibicao,
     alerta_acabando: mergedAlertaAcabando,
+    frete_gratis_item:
+      ov.frete_gratis_item !== undefined ? ov.frete_gratis_item : product.frete_gratis_item,
+    valor_declarado:
+      ov.valor_declarado !== undefined ? ov.valor_declarado : product.valor_declarado,
+    valor_adicional_frete:
+      ov.valor_adicional_frete !== undefined
+        ? ov.valor_adicional_frete
+        : product.valor_adicional_frete,
     ativo: ov.ativo !== undefined ? ov.ativo : product.ativo
   };
 }
 
 export interface StoreDataContextValue {
-  // Legacy CatalogOverrides compatibility
   overrides: Record<number, ProductOverride>;
   applyProductOverride: (product: Product) => Product;
   saveProductOverride: (id: number, override: ProductOverride) => void;
   resetProductOverride: (id: number) => void;
   clearAllOverrides: () => void;
 
-  // Complete Catalog CRUD (Base + Custom Created + Active/Deleted filters)
+  // Catalog & Categories CRUD
   allAdminProducts: Product[];
   publicProducts: Product[];
   getPublicProductBySlug: (slug: string) => Product | undefined;
@@ -226,22 +285,40 @@ export interface StoreDataContextValue {
   duplicateProduct: (product: Product) => Product;
   toggleProductActive: (id: number) => void;
   deleteProduct: (id: number) => void;
+  categories: Category[];
+  saveCategory: (cat: Partial<Category> & { nome: string }) => void;
+  deleteCategory: (id: number) => void;
 
-  // Orders
+  // Orders & Abandoned Carts
   orders: OrderRecord[];
   registerOrder: (order: OrderRecord) => void;
   updateOrder: (codigoPedido: string, patch: Partial<OrderRecord>) => void;
+  abandonedCarts: AbandonedCartRecord[];
+  sendAbandonedCartRecovery: (id: string) => void;
 
-  // Customers & Product Inquiries
+  // Customers, Affiliates & Questions
   customers: CustomerRecord[];
   upsertCustomer: (customer: Omit<CustomerRecord, "id" | "created_at"> & { id?: string }) => void;
+  affiliates: AffiliateRecord[];
+  saveAffiliate: (aff: Omit<AffiliateRecord, "id" | "created_at"> & { id?: string }) => void;
+  deleteAffiliate: (id: string) => void;
   questions: ProductQuestion[];
   submitProductQuestion: (
     q: Omit<ProductQuestion, "id" | "status" | "created_at">
   ) => ProductQuestion;
   answerProductQuestion: (id: string, resposta: string) => void;
 
-  // Timeline, Visitors, Map & Funnel
+  // Themes / Aparência da Loja (TEMA 13 + Galeria LojaVirtual)
+  savedThemes: StoreThemeConfig[];
+  activeTheme: StoreThemeConfig;
+  activateTheme: (id: string) => void;
+  saveTheme: (theme: StoreThemeConfig) => void;
+  duplicateTheme: (id: string) => void;
+  renameTheme: (id: string, novoNome: string) => void;
+  deleteTheme: (id: string) => void;
+  installCatalogTemplate: (preset: CatalogTemplatePreset) => StoreThemeConfig;
+
+  // Timeline, Visitors, Map, Search Logs, Audit Logs & Funnel
   timeline: TimelineEvent[];
   addTimelineEvent: (ev: Omit<TimelineEvent, "id" | "created_at">) => void;
   markAllTimelineRead: () => void;
@@ -250,8 +327,12 @@ export interface StoreDataContextValue {
   funnelStats: FunnelStats;
   recordPageVisit: (pathname: string) => void;
   recordCartVisit: () => void;
+  searchLogs: SearchTermLog[];
+  recordSearchTerm: (termo: string) => void;
+  auditLogs: AdminAuditLogEntry[];
+  logAdminAction: (acao: string, detalhe: string) => void;
 
-  // Settings, Shipping, Coupons & Operational Tasks
+  // Settings, Shipping, Coupons, Promotions, Pages, Auto Emails & Notices
   shippingSettings: ShippingSettings;
   updateShippingSettings: (next: ShippingSettings) => void;
   storeSettings: StoreGeneralSettings;
@@ -263,6 +344,14 @@ export interface StoreDataContextValue {
     code: string,
     subtotal: number
   ) => { valid: boolean; discount: number; message: string; coupon?: CouponRecord };
+  wholesalePromotions: WholesalePromotionRule[];
+  saveWholesalePromotion: (rule: WholesalePromotionRule) => void;
+  deleteWholesalePromotion: (id: string) => void;
+  customPages: StoreCustomPage[];
+  saveCustomPage: (page: StoreCustomPage) => void;
+  deleteCustomPage: (id: string) => void;
+  autoEmails: AutoEmailTemplate[];
+  toggleAutoEmail: (codigo: string) => void;
   adminNotices: AdminTaskNotice[];
   addAdminNotice: (titulo: string, descricao: string, urgente: boolean) => void;
   toggleAdminNotice: (id: string) => void;
@@ -286,26 +375,39 @@ function safeSave(key: string, val: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
   } catch {
-    // ignore quota/storage errors
+    // ignore
   }
 }
 
 export function CatalogOverridesProvider({ children }: { children: React.ReactNode }) {
   const baseCatalogProducts = useMemo(() => getAllProducts(), []);
+  const baseCategories = useMemo(() => getAllCategories(), []);
 
   const [overrides, setOverrides] = useState<Record<number, ProductOverride>>(
     INITIAL_LOW_STOCK_OVERRIDES
   );
   const [customProducts, setCustomProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>(baseCategories);
   const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  const [abandonedCarts, setAbandonedCarts] =
+    useState<AbandonedCartRecord[]>(INITIAL_ABANDONED_CARTS);
   const [customers, setCustomers] = useState<CustomerRecord[]>(INITIAL_CUSTOMERS);
+  const [affiliates, setAffiliates] = useState<AffiliateRecord[]>(INITIAL_AFFILIATES);
   const [questions, setQuestions] = useState<ProductQuestion[]>(INITIAL_PRODUCT_QUESTIONS);
+  const [savedThemes, setSavedThemes] = useState<StoreThemeConfig[]>(INITIAL_SAVED_THEMES);
   const [timeline, setTimeline] = useState<TimelineEvent[]>(INITIAL_TIMELINE);
   const [shippingSettings, setShippingSettings] =
     useState<ShippingSettings>(DEFAULT_SHIPPING_SETTINGS);
   const [storeSettings, setStoreSettings] =
     useState<StoreGeneralSettings>(DEFAULT_STORE_SETTINGS);
   const [coupons, setCoupons] = useState<CouponRecord[]>(DEFAULT_COUPONS);
+  const [wholesalePromotions, setWholesalePromotions] = useState<WholesalePromotionRule[]>(
+    INITIAL_WHOLESALE_PROMOTIONS
+  );
+  const [customPages, setCustomPages] = useState<StoreCustomPage[]>(INITIAL_CUSTOM_PAGES);
+  const [autoEmails, setAutoEmails] = useState<AutoEmailTemplate[]>(INITIAL_AUTO_EMAILS);
+  const [searchLogs, setSearchLogs] = useState<SearchTermLog[]>(INITIAL_SEARCH_LOGS);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [funnelStats, setFunnelStats] = useState<FunnelStats>(INITIAL_FUNNEL_STATS);
   const [adminNotices, setAdminNotices] = useState<AdminTaskNotice[]>(INITIAL_ADMIN_NOTICES);
   const [visitors, setVisitors] = useState<VisitorSession[]>(INITIAL_VISITORS);
@@ -316,30 +418,44 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     function loadAll() {
       const legacyOv = safeLoad<Record<number, ProductOverride>>(KEYS.LEGACY_OVERRIDES, {});
       const savedOv = safeLoad<Record<number, ProductOverride> | null>(KEYS.OVERRIDES, null);
-      setOverrides(savedOv ? { ...legacyOv, ...savedOv } : { ...INITIAL_LOW_STOCK_OVERRIDES, ...legacyOv });
+      setOverrides(
+        savedOv ? { ...legacyOv, ...savedOv } : { ...INITIAL_LOW_STOCK_OVERRIDES, ...legacyOv }
+      );
 
       setCustomProducts(safeLoad<Product[]>(KEYS.CUSTOM_PRODUCTS, []));
+      setCategories(safeLoad<Category[]>(KEYS.CATEGORIES, baseCategories));
 
       const legacyOrders = safeLoad<OrderRecord[]>(KEYS.LEGACY_ORDERS, []);
       const savedOrders = safeLoad<OrderRecord[] | null>(KEYS.ORDERS, null);
       if (savedOrders) {
         setOrders(savedOrders);
       } else if (legacyOrders.length > 0) {
-        const merged = [
+        setOrders([
           ...legacyOrders,
           ...INITIAL_ORDERS.filter(
             (io) => !legacyOrders.some((lo) => lo.codigo_pedido === io.codigo_pedido)
           )
-        ];
-        setOrders(merged);
+        ]);
       }
 
+      setAbandonedCarts(
+        safeLoad<AbandonedCartRecord[]>(KEYS.ABANDONED, INITIAL_ABANDONED_CARTS)
+      );
       setCustomers(safeLoad<CustomerRecord[]>(KEYS.CUSTOMERS, INITIAL_CUSTOMERS));
+      setAffiliates(safeLoad<AffiliateRecord[]>(KEYS.AFFILIATES, INITIAL_AFFILIATES));
       setQuestions(safeLoad<ProductQuestion[]>(KEYS.QUESTIONS, INITIAL_PRODUCT_QUESTIONS));
+      setSavedThemes(safeLoad<StoreThemeConfig[]>(KEYS.THEMES, INITIAL_SAVED_THEMES));
       setTimeline(safeLoad<TimelineEvent[]>(KEYS.TIMELINE, INITIAL_TIMELINE));
       setShippingSettings(safeLoad<ShippingSettings>(KEYS.SHIPPING, DEFAULT_SHIPPING_SETTINGS));
       setStoreSettings(safeLoad<StoreGeneralSettings>(KEYS.SETTINGS, DEFAULT_STORE_SETTINGS));
       setCoupons(safeLoad<CouponRecord[]>(KEYS.COUPONS, DEFAULT_COUPONS));
+      setWholesalePromotions(
+        safeLoad<WholesalePromotionRule[]>(KEYS.PROMOTIONS, INITIAL_WHOLESALE_PROMOTIONS)
+      );
+      setCustomPages(safeLoad<StoreCustomPage[]>(KEYS.PAGES, INITIAL_CUSTOM_PAGES));
+      setAutoEmails(safeLoad<AutoEmailTemplate[]>(KEYS.AUTO_EMAILS, INITIAL_AUTO_EMAILS));
+      setSearchLogs(safeLoad<SearchTermLog[]>(KEYS.SEARCH_LOGS, INITIAL_SEARCH_LOGS));
+      setAuditLogs(safeLoad<AdminAuditLogEntry[]>(KEYS.AUDIT_LOGS, INITIAL_AUDIT_LOGS));
       setFunnelStats(safeLoad<FunnelStats>(KEYS.FUNNEL, INITIAL_FUNNEL_STATS));
       setAdminNotices(safeLoad<AdminTaskNotice[]>(KEYS.NOTICES, INITIAL_ADMIN_NOTICES));
       setVisitors(safeLoad<VisitorSession[]>(KEYS.VISITORS, INITIAL_VISITORS));
@@ -349,57 +465,127 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     loadAll();
     window.addEventListener("storage", loadAll);
     return () => window.removeEventListener("storage", loadAll);
+  }, [baseCategories]);
+
+  const logAdminAction = useCallback((acao: string, detalhe: string) => {
+    const entry: AdminAuditLogEntry = {
+      id: `audit_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      usuario: "nortemedica",
+      acao,
+      detalhe,
+      created_at: new Date().toISOString()
+    };
+    setAuditLogs((prev) => {
+      const next = [entry, ...prev].slice(0, 120);
+      safeSave(KEYS.AUDIT_LOGS, next);
+      return next;
+    });
   }, []);
+
+  const activeTheme = useMemo(() => {
+    return savedThemes.find((t) => t.ativo) || savedThemes[0] || INITIAL_SAVED_THEMES[0];
+  }, [savedThemes]);
 
   const applyProductOverride = useCallback(
     (product: Product): Product => {
-      return mergeProductWithOverride(
+      const merged = mergeProductWithOverride(
         product,
         overrides[product.id],
         storeSettings.pix_desconto_padrao,
         storeSettings.estoque_minimo_padrao
       );
+      if (storeSettings.estilo_negocio === "modo_orcamento") {
+        return { ...merged, sob_consulta: true };
+      }
+      return merged;
     },
-    [overrides, storeSettings.pix_desconto_padrao, storeSettings.estoque_minimo_padrao]
+    [
+      overrides,
+      storeSettings.pix_desconto_padrao,
+      storeSettings.estoque_minimo_padrao,
+      storeSettings.estilo_negocio
+    ]
   );
 
   const allAdminProducts = useMemo(() => {
     const mergedCustom = customProducts
       .filter((p) => !overrides[p.id]?.deleted)
-      .map(applyProductOverride);
+      .map((p) =>
+        mergeProductWithOverride(
+          p,
+          overrides[p.id],
+          storeSettings.pix_desconto_padrao,
+          storeSettings.estoque_minimo_padrao
+        )
+      );
     const mergedBase = baseCatalogProducts
       .filter((p) => !overrides[p.id]?.deleted)
-      .map(applyProductOverride);
+      .map((p) =>
+        mergeProductWithOverride(
+          p,
+          overrides[p.id],
+          storeSettings.pix_desconto_padrao,
+          storeSettings.estoque_minimo_padrao
+        )
+      );
     return [...mergedCustom, ...mergedBase];
-  }, [customProducts, baseCatalogProducts, overrides, applyProductOverride]);
+  }, [
+    customProducts,
+    baseCatalogProducts,
+    overrides,
+    storeSettings.pix_desconto_padrao,
+    storeSettings.estoque_minimo_padrao
+  ]);
 
   const publicProducts = useMemo(() => {
-    return allAdminProducts.filter((p) => p.ativo !== 0);
-  }, [allAdminProducts]);
+    return allAdminProducts
+      .filter((p) => {
+        if (p.ativo === 0) return false;
+        if (storeSettings.ocultar_produtos_sem_estoque && !p.sob_consulta && p.estoque <= 0) {
+          return false;
+        }
+        return true;
+      })
+      .map((p) =>
+        storeSettings.estilo_negocio === "modo_orcamento" ? { ...p, sob_consulta: true } : p
+      );
+  }, [
+    allAdminProducts,
+    storeSettings.ocultar_produtos_sem_estoque,
+    storeSettings.estilo_negocio
+  ]);
 
   const getPublicProductBySlug = useCallback(
     (slug: string): Product | undefined => {
-      return allAdminProducts.find((p) => p.slug === slug && p.ativo !== 0);
+      return publicProducts.find((p) => p.slug === slug);
     },
-    [allAdminProducts]
+    [publicProducts]
   );
 
-  const saveProductOverride = useCallback((id: number, override: ProductOverride) => {
-    setOverrides((prev) => {
-      const next = { ...prev, [id]: { ...prev[id], ...override } };
-      safeSave(KEYS.OVERRIDES, next);
-      return next;
-    });
-  }, []);
+  const saveProductOverride = useCallback(
+    (id: number, override: ProductOverride) => {
+      setOverrides((prev) => {
+        const next = { ...prev, [id]: { ...prev[id], ...override } };
+        safeSave(KEYS.OVERRIDES, next);
+        return next;
+      });
+      logAdminAction("Edição de Produto", `ID #${id} atualizado (${override.nome || "campos"}).`);
+    },
+    [logAdminAction]
+  );
 
-  const resetProductOverride = useCallback((id: number) => {
-    setOverrides((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      safeSave(KEYS.OVERRIDES, next);
-      return next;
-    });
-  }, []);
+  const resetProductOverride = useCallback(
+    (id: number) => {
+      setOverrides((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        safeSave(KEYS.OVERRIDES, next);
+        return next;
+      });
+      logAdminAction("Restauração de Produto", `ID #${id} restaurado para original.`);
+    },
+    [logAdminAction]
+  );
 
   const clearAllOverrides = useCallback(() => {
     setOverrides({});
@@ -430,15 +616,25 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         nome,
         slug: uniqueSlug,
         sku: data.sku?.trim() || `NM-${newId}`,
+        gtin_ean: data.gtin_ean || "",
+        ncm: data.ncm || "",
+        palavras_chave: data.palavras_chave || "",
         subcategoria: data.subcategoria || "",
         descricao_curta: data.descricao_curta || nome,
         descricao_longa: data.descricao_longa || nome,
         especificacoes: data.especificacoes || `Fabricante: ${marcaNome}`,
         preco_de: Number(data.preco_de) || 0,
         preco_por: Number(data.preco_por) || 0,
+        preco_custo: Number(data.preco_custo) || 0,
         estoque: Number(data.estoque ?? 10),
         estoque_minimo: Number(data.estoque_minimo ?? storeSettings.estoque_minimo_padrao),
+        disponibilizar_sem_estoque: Boolean(data.disponibilizar_sem_estoque),
+        quantidade_minima_compra: Number(data.quantidade_minima_compra) || 1,
+        prioridade_exibicao: Number(data.prioridade_exibicao) || 0,
         alerta_acabando: Boolean(data.alerta_acabando),
+        frete_gratis_item: Boolean(data.frete_gratis_item),
+        valor_declarado: Number(data.valor_declarado) || 0,
+        valor_adicional_frete: Number(data.valor_adicional_frete) || 0,
         imagem_url: imgUrl,
         galeria_fotos:
           data.galeria_fotos && data.galeria_fotos.length > 0 ? data.galeria_fotos : [imgUrl],
@@ -449,6 +645,7 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         voltagem: data.voltagem || "Bivolt",
         registro_anvisa: data.registro_anvisa || "",
         garantia_meses: Number(data.garantia_meses) || 12,
+        variacoes: data.variacoes || [],
         seo_titulo: data.seo_titulo || nome,
         seo_descricao: data.seo_descricao || data.descricao_curta || nome,
         destaque: data.destaque ?? 1,
@@ -475,6 +672,7 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         return next;
       });
 
+      logAdminAction("Cadastro de Produto", `Produto "${nome}" (SKU ${newProd.sku}) criado.`);
       return newProd;
     },
     [
@@ -484,7 +682,8 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
       storeSettings.cartao_max_parcelas,
       storeSettings.cartao_parcelas_sem_juros,
       storeSettings.estoque_minimo_padrao,
-      storeSettings.pix_desconto_padrao
+      storeSettings.pix_desconto_padrao,
+      logAdminAction
     ]
   );
 
@@ -510,22 +709,74 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     [allAdminProducts, saveProductOverride]
   );
 
-  const deleteProduct = useCallback((id: number) => {
-    setCustomProducts((prev) => {
-      if (prev.some((p) => p.id === id)) {
-        const next = prev.filter((p) => p.id !== id);
-        safeSave(KEYS.CUSTOM_PRODUCTS, next);
+  const deleteProduct = useCallback(
+    (id: number) => {
+      setCustomProducts((prev) => {
+        if (prev.some((p) => p.id === id)) {
+          const next = prev.filter((p) => p.id !== id);
+          safeSave(KEYS.CUSTOM_PRODUCTS, next);
+          return next;
+        }
+        return prev;
+      });
+      setOverrides((prev) => {
+        const next = { ...prev, [id]: { ...prev[id], deleted: true, ativo: 0 } };
+        safeSave(KEYS.OVERRIDES, next);
         return next;
-      }
-      return prev;
-    });
-    setOverrides((prev) => {
-      const next = { ...prev, [id]: { ...prev[id], deleted: true, ativo: 0 } };
-      safeSave(KEYS.OVERRIDES, next);
-      return next;
-    });
-  }, []);
+      });
+      logAdminAction("Exclusão de Produto", `Produto ID #${id} removido.`);
+    },
+    [logAdminAction]
+  );
 
+  const saveCategory = useCallback(
+    (cat: Partial<Category> & { nome: string }) => {
+      setCategories((prev) => {
+        if (cat.id) {
+          const next = prev.map((c) =>
+            c.id === cat.id
+              ? {
+                  ...c,
+                  ...cat,
+                  slug: cat.slug || slugifyText(cat.nome)
+                }
+              : c
+          );
+          safeSave(KEYS.CATEGORIES, next);
+          return next;
+        }
+        const newId = Math.max(20, ...prev.map((c) => c.id)) + 1;
+        const created: Category = {
+          id: newId,
+          nome: cat.nome.trim(),
+          slug: slugifyText(cat.nome),
+          icone: cat.icone || "fa-kit-medical",
+          descricao: cat.descricao || cat.nome.trim(),
+          ordem: cat.ordem ?? prev.length + 1,
+          ativa: true
+        };
+        const next = [...prev, created];
+        safeSave(KEYS.CATEGORIES, next);
+        return next;
+      });
+      logAdminAction("Categoria Salva", `Categoria "${cat.nome}" atualizada.`);
+    },
+    [logAdminAction]
+  );
+
+  const deleteCategory = useCallback(
+    (id: number) => {
+      setCategories((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        safeSave(KEYS.CATEGORIES, next);
+        return next;
+      });
+      logAdminAction("Categoria Removida", `Categoria ID #${id} removida.`);
+    },
+    [logAdminAction]
+  );
+
+  // Themes CRUD
   const addTimelineEvent = useCallback((ev: Omit<TimelineEvent, "id" | "created_at">) => {
     const newEv: TimelineEvent = {
       ...ev,
@@ -538,6 +789,131 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
       return next;
     });
   }, []);
+
+  const activateTheme = useCallback(
+    (id: string) => {
+      setSavedThemes((prev) => {
+        const next = prev.map((t) => ({ ...t, ativo: t.id === id }));
+        safeSave(KEYS.THEMES, next);
+        const activated = next.find((t) => t.id === id);
+        if (activated) {
+          logAdminAction(
+            "Tema Ativado",
+            `Tema "${activated.nome_exibicao}" ativado na vitrine pública.`
+          );
+          addTimelineEvent({
+            tipo: "tema",
+            titulo: `Aparência da Loja atualizada: ${activated.codigo_tema}`,
+            descricao: `O tema "${activated.nome_exibicao}" foi ativado na vitrine pública.`,
+            lido: true
+          });
+        }
+        return next;
+      });
+    },
+    [logAdminAction, addTimelineEvent]
+  );
+
+  const saveTheme = useCallback(
+    (theme: StoreThemeConfig) => {
+      setSavedThemes((prev) => {
+        const exists = prev.some((t) => t.id === theme.id);
+        const stamped = { ...theme, updated_at: new Date().toISOString() };
+        const next = exists
+          ? prev.map((t) => (t.id === theme.id ? stamped : t))
+          : [stamped, ...prev];
+        safeSave(KEYS.THEMES, next);
+        return next;
+      });
+      logAdminAction(
+        "Personalização de Tema",
+        `Configurações visuais de "${theme.nome_exibicao}" salvas.`
+      );
+    },
+    [logAdminAction]
+  );
+
+  const duplicateTheme = useCallback(
+    (id: string) => {
+      setSavedThemes((prev) => {
+        const orig = prev.find((t) => t.id === id);
+        if (!orig) return prev;
+        const copy: StoreThemeConfig = {
+          ...orig,
+          id: `theme_${Date.now()}`,
+          nome_exibicao: `Cópia de ${orig.nome_exibicao}`,
+          ativo: false,
+          updated_at: new Date().toISOString()
+        };
+        const next = [copy, ...prev];
+        safeSave(KEYS.THEMES, next);
+        return next;
+      });
+      logAdminAction("Tema Duplicado", `Cópia de segurança de tema criada.`);
+    },
+    [logAdminAction]
+  );
+
+  const renameTheme = useCallback((id: string, novoNome: string) => {
+    if (!novoNome.trim()) return;
+    setSavedThemes((prev) => {
+      const next = prev.map((t) =>
+        t.id === id ? { ...t, nome_exibicao: novoNome.trim() } : t
+      );
+      safeSave(KEYS.THEMES, next);
+      return next;
+    });
+  }, []);
+
+  const deleteTheme = useCallback((id: string) => {
+    setSavedThemes((prev) => {
+      const target = prev.find((t) => t.id === id);
+      if (!target || target.ativo || prev.length <= 1) return prev;
+      const next = prev.filter((t) => t.id !== id);
+      safeSave(KEYS.THEMES, next);
+      return next;
+    });
+  }, []);
+
+  const installCatalogTemplate = useCallback(
+    (preset: CatalogTemplatePreset): StoreThemeConfig => {
+      const installed: StoreThemeConfig = {
+        id: `theme_${Date.now()}`,
+        codigo_tema: preset.codigo,
+        nome_exibicao: `${preset.codigo} — ${preset.nome}`,
+        categoria_negocio: preset.categoria,
+        descricao: `Template ${preset.codigo} instalado da Galeria LojaVirtual (${preset.categoria}).`,
+        ativo: false,
+        logo_url: "/images/logo.png",
+        logo_tamanho: "medio",
+        favicon_url: "/images/favicon.png",
+        cor_primaria: preset.cor_primaria,
+        cor_secundaria: preset.cor_secundaria,
+        cor_botao_compra: preset.cor_botao_compra,
+        cor_preco: "#059669",
+        cor_fundo_pagina: "#f8fafc",
+        cor_rodape: preset.cor_primaria,
+        imagem_fundo_url: "",
+        colunas_vitrine: preset.colunas,
+        estilo_cards: preset.estilo_cards,
+        exibir_faixa_beneficios: true,
+        exibir_marcas_parceiras: true,
+        fonte_principal: "Inter",
+        marca_dagua_ativa: false,
+        marca_dagua_texto: "NORTEMEDICA",
+        css_personalizado: "",
+        updated_at: new Date().toISOString()
+      };
+      setSavedThemes((prev) => {
+        const next = [installed, ...prev];
+        safeSave(KEYS.THEMES, next);
+        return next;
+      });
+      logAdminAction("Novo Template Instalado", `${installed.nome_exibicao} adicionado à conta.`);
+      return installed;
+    },
+    [logAdminAction]
+  );
 
   const markAllTimelineRead = useCallback(() => {
     setTimeline((prev) => {
@@ -559,11 +935,7 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         let next: CustomerRecord[];
         if (idx >= 0) {
           next = [...prev];
-          next[idx] = {
-            ...next[idx],
-            ...cust,
-            id: next[idx].id
-          };
+          next[idx] = { ...next[idx], ...cust, id: next[idx].id };
         } else {
           const created: CustomerRecord = {
             ...cust,
@@ -579,6 +951,35 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     []
   );
 
+  const saveAffiliate = useCallback(
+    (aff: Omit<AffiliateRecord, "id" | "created_at"> & { id?: string }) => {
+      setAffiliates((prev) => {
+        if (aff.id) {
+          const next = prev.map((a) => (a.id === aff.id ? { ...a, ...aff, id: a.id } : a));
+          safeSave(KEYS.AFFILIATES, next);
+          return next;
+        }
+        const created: AffiliateRecord = {
+          ...aff,
+          id: `aff_${Date.now()}`,
+          created_at: new Date().toISOString()
+        };
+        const next = [created, ...prev];
+        safeSave(KEYS.AFFILIATES, next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const deleteAffiliate = useCallback((id: string) => {
+    setAffiliates((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      safeSave(KEYS.AFFILIATES, next);
+      return next;
+    });
+  }, []);
+
   const registerOrder = useCallback(
     (order: OrderRecord) => {
       setOrders((prev) => {
@@ -589,7 +990,6 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         return next;
       });
 
-      // Decrement stock automatically for ordered items
       for (const item of order.itens) {
         const prod = allAdminProducts.find((p) => p.id === item.produto_id);
         if (prod) {
@@ -598,7 +998,6 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         }
       }
 
-      // Upsert customer record
       const existingCust = customers.find(
         (c) =>
           c.documento.replace(/\D/g, "") === order.documento.replace(/\D/g, "") ||
@@ -622,7 +1021,6 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         total_gasto: (existingCust?.total_gasto || 0) + order.total
       });
 
-      // Increment funnel & state map
       setFunnelStats((prev) => {
         const next = {
           ...prev,
@@ -685,6 +1083,10 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
       });
 
       if (patch.status_pedido || patch.codigo_rastreio) {
+        logAdminAction(
+          "Atualização de Pedido",
+          `Pedido #${codigoPedido} -> ${patch.status_pedido || ""} ${patch.codigo_rastreio || ""}`
+        );
         addTimelineEvent({
           tipo: "status_pedido",
           titulo: `Pedido #${codigoPedido} atualizado`,
@@ -699,7 +1101,21 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         });
       }
     },
-    [addTimelineEvent]
+    [addTimelineEvent, logAdminAction]
+  );
+
+  const sendAbandonedCartRecovery = useCallback(
+    (id: string) => {
+      setAbandonedCarts((prev) => {
+        const next = prev.map((c) =>
+          c.id === id ? { ...c, email_recuperacao_enviado: true } : c
+        );
+        safeSave(KEYS.ABANDONED, next);
+        return next;
+      });
+      logAdminAction("Carrinho Abandonado", `Disparo de recuperação enviado (${id}).`);
+    },
+    [logAdminAction]
   );
 
   const submitProductQuestion = useCallback(
@@ -732,15 +1148,19 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     [addTimelineEvent]
   );
 
-  const answerProductQuestion = useCallback((id: string, resposta: string) => {
-    setQuestions((prev) => {
-      const next = prev.map((q) =>
-        q.id === id ? { ...q, resposta, status: "respondida" as const } : q
-      );
-      safeSave(KEYS.QUESTIONS, next);
-      return next;
-    });
-  }, []);
+  const answerProductQuestion = useCallback(
+    (id: string, resposta: string) => {
+      setQuestions((prev) => {
+        const next = prev.map((q) =>
+          q.id === id ? { ...q, resposta, status: "respondida" as const } : q
+        );
+        safeSave(KEYS.QUESTIONS, next);
+        return next;
+      });
+      logAdminAction("Dúvida Respondida", `Resposta técnica publicada (${id}).`);
+    },
+    [logAdminAction]
+  );
 
   const recordPageVisit = useCallback((pathname: string) => {
     if (pathname.startsWith("/admin")) return;
@@ -756,7 +1176,7 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     });
 
     setVisitors((prev) => {
-      if (prev[0]?.tela_acessada === pathname && prev[0]?.identificacao.includes("Você")) {
+      if (prev[0]?.tela_acessada === pathname && prev[0]?.identificacao.includes("Sessão Atual")) {
         return prev;
       }
       const session: VisitorSession = {
@@ -784,18 +1204,51 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     });
   }, []);
 
-  const updateShippingSettings = useCallback((next: ShippingSettings) => {
-    setShippingSettings(next);
-    safeSave(KEYS.SHIPPING, next);
-  }, []);
-
-  const updateStoreSettings = useCallback((patch: Partial<StoreGeneralSettings>) => {
-    setStoreSettings((prev) => {
-      const next = { ...prev, ...patch };
-      safeSave(KEYS.SETTINGS, next);
-      return next;
+  const recordSearchTerm = useCallback((termo: string) => {
+    const clean = termo.trim().toLowerCase();
+    if (clean.length < 2) return;
+    setSearchLogs((prev) => {
+      const idx = prev.findIndex((s) => s.termo.toLowerCase() === clean);
+      let next: SearchTermLog[];
+      if (idx >= 0) {
+        next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          buscas: next[idx].buscas + 1,
+          ultima_busca: new Date().toISOString()
+        };
+      } else {
+        next = [{ termo: clean, buscas: 1, ultima_busca: new Date().toISOString() }, ...prev];
+      }
+      next.sort((a, b) => b.buscas - a.buscas);
+      safeSave(KEYS.SEARCH_LOGS, next.slice(0, 60));
+      return next.slice(0, 60);
     });
   }, []);
+
+  const updateShippingSettings = useCallback(
+    (next: ShippingSettings) => {
+      setShippingSettings(next);
+      safeSave(KEYS.SHIPPING, next);
+      logAdminAction("Configuração de Frete", "Parâmetros de envio/transportadoras atualizados.");
+    },
+    [logAdminAction]
+  );
+
+  const updateStoreSettings = useCallback(
+    (patch: Partial<StoreGeneralSettings>) => {
+      setStoreSettings((prev) => {
+        const next = { ...prev, ...patch };
+        safeSave(KEYS.SETTINGS, next);
+        return next;
+      });
+      logAdminAction(
+        "Configurações Gerais",
+        `Campos atualizados: ${Object.keys(patch).join(", ")}`
+      );
+    },
+    [logAdminAction]
+  );
 
   const saveCoupon = useCallback((coupon: CouponRecord) => {
     setCoupons((prev) => {
@@ -824,7 +1277,7 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
       }
       const found = coupons.find((c) => c.codigo.toUpperCase() === clean && c.ativo);
       if (!found) {
-        return { valid: false, discount: 0, message: "Cupom inválido ou expirado." };
+        return { valid: false, discount: 0, message: "Cupom inválido ou inativo." };
       }
       if (subtotal < found.valor_minimo_pedido) {
         return {
@@ -847,11 +1300,54 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
     [coupons]
   );
 
+  const saveWholesalePromotion = useCallback((rule: WholesalePromotionRule) => {
+    setWholesalePromotions((prev) => {
+      const exists = prev.some((p) => p.id === rule.id);
+      const next = exists ? prev.map((p) => (p.id === rule.id ? rule : p)) : [rule, ...prev];
+      safeSave(KEYS.PROMOTIONS, next);
+      return next;
+    });
+  }, []);
+
+  const deleteWholesalePromotion = useCallback((id: string) => {
+    setWholesalePromotions((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      safeSave(KEYS.PROMOTIONS, next);
+      return next;
+    });
+  }, []);
+
+  const saveCustomPage = useCallback((page: StoreCustomPage) => {
+    setCustomPages((prev) => {
+      const exists = prev.some((p) => p.id === page.id);
+      const next = exists ? prev.map((p) => (p.id === page.id ? page : p)) : [page, ...prev];
+      safeSave(KEYS.PAGES, next);
+      return next;
+    });
+  }, []);
+
+  const deleteCustomPage = useCallback((id: string) => {
+    setCustomPages((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      safeSave(KEYS.PAGES, next);
+      return next;
+    });
+  }, []);
+
+  const toggleAutoEmail = useCallback((codigo: string) => {
+    setAutoEmails((prev) => {
+      const next = prev.map((e) => (e.codigo === codigo ? { ...e, ativo: !e.ativo } : e));
+      safeSave(KEYS.AUTO_EMAILS, next);
+      return next;
+    });
+  }, []);
+
   const addAdminNotice = useCallback((titulo: string, descricao: string, urgente: boolean) => {
     const item: AdminTaskNotice = {
       id: `notice_${Date.now()}`,
       titulo,
       descricao,
+      nivel: urgente ? "urgente" : "atencao",
       urgente,
       concluida: false,
       created_at: new Date().toISOString()
@@ -894,14 +1390,30 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         duplicateProduct,
         toggleProductActive,
         deleteProduct,
+        categories,
+        saveCategory,
+        deleteCategory,
         orders,
         registerOrder,
         updateOrder,
+        abandonedCarts,
+        sendAbandonedCartRecovery,
         customers,
         upsertCustomer,
+        affiliates,
+        saveAffiliate,
+        deleteAffiliate,
         questions,
         submitProductQuestion,
         answerProductQuestion,
+        savedThemes,
+        activeTheme,
+        activateTheme,
+        saveTheme,
+        duplicateTheme,
+        renameTheme,
+        deleteTheme,
+        installCatalogTemplate,
         timeline,
         addTimelineEvent,
         markAllTimelineRead,
@@ -910,6 +1422,10 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         funnelStats,
         recordPageVisit,
         recordCartVisit,
+        searchLogs,
+        recordSearchTerm,
+        auditLogs,
+        logAdminAction,
         shippingSettings,
         updateShippingSettings,
         storeSettings,
@@ -918,6 +1434,14 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         saveCoupon,
         deleteCoupon,
         validateCoupon,
+        wholesalePromotions,
+        saveWholesalePromotion,
+        deleteWholesalePromotion,
+        customPages,
+        saveCustomPage,
+        deleteCustomPage,
+        autoEmails,
+        toggleAutoEmail,
         adminNotices,
         addAdminNotice,
         toggleAdminNotice,

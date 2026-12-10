@@ -9,7 +9,7 @@ import { formatBRL } from "@/lib/constants";
 import { useStoreData } from "@/context/CatalogOverridesContext";
 
 export function SearchBar({ mobile = false }: { mobile?: boolean }) {
-  const { publicProducts, storeSettings } = useStoreData();
+  const { publicProducts, storeSettings, recordSearchTerm } = useStoreData();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[]>([]);
   const [open, setOpen] = useState(false);
@@ -58,6 +58,7 @@ export function SearchBar({ mobile = false }: { mobile?: boolean }) {
     const trimmed = query.trim();
     setOpen(false);
     if (trimmed) {
+      recordSearchTerm(trimmed);
       router.push(`/?busca=${encodeURIComponent(trimmed)}`);
     } else {
       router.push("/");

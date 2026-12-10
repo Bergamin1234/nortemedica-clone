@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Barcode, ChevronRight, CreditCard, Lock, QrCode, ShieldCheck, Tag } from "lucide-react";
+import { Barcode, Building2, ChevronRight, CreditCard, Lock, QrCode, ShieldCheck, Tag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useStoreData } from "@/context/CatalogOverridesContext";
 import { formatBRL } from "@/lib/constants";
@@ -39,7 +39,7 @@ export default function CheckoutPage() {
   );
   const [couponFeedback, setCouponFeedback] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const [metodo, setMetodo] = useState<"PIX" | "CARTAO" | "BOLETO">("PIX");
+  const [metodo, setMetodo] = useState<"PIX" | "CARTAO" | "BOLETO" | "DEPOSITO">("PIX");
   const [cartaoParcelas, setCartaoParcelas] = useState(1);
   const [observacoes, setObservacoes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -54,17 +54,16 @@ export default function CheckoutPage() {
   const cupomDesconto = appliedCoupon?.discount ?? 0;
   const descontoMetodo = metodo === "PIX" ? pixDiscount : 0;
 
-  // Interest fee when installments exceed interest-free limit
+  // Exact Cielo interest rate table from official LojaVirtual panel (1x-3x: 0%, 4x: 7.76% .. 12x: 11.43%)
   const semJurosLimit = storeSettings.cartao_parcelas_sem_juros;
+  const cieloPct =
+    storeSettings.cartao_tabela_juros?.[cartaoParcelas] ??
+    (cartaoParcelas > semJurosLimit
+      ? storeSettings.cartao_taxa_juros_mensal * (cartaoParcelas - semJurosLimit)
+      : 0);
   const jurosCartao =
-    metodo === "CARTAO" && cartaoParcelas > semJurosLimit
-      ? Number(
-          (
-            subtotal *
-            (storeSettings.cartao_taxa_juros_mensal / 100) *
-            (cartaoParcelas - semJurosLimit)
-          ).toFixed(2)
-        )
+    metodo === "CARTAO" && cieloPct > 0
+      ? Number(((subtotal * cieloPct) / 100).toFixed(2))
       : 0;
 
   const totalFinal = Math.max(
@@ -165,6 +164,7 @@ export default function CheckoutPage() {
         cupom_codigo: appliedCoupon?.code,
         taxas: jurosCartao,
         chave_pix: storeSettings.pix_chave,
+        dados_bancarios: `${storeSettings.deposito_banco} | Ag: ${storeSettings.deposito_agencia} | Conta: ${storeSettings.deposito_conta} | ${storeSettings.deposito_titular}`,
         boleto_prazo_dias: storeSettings.boleto_prazo_dias,
         metodo_pagamento: metodo,
         cartao_parcelas: cartaoParcelas,
@@ -496,7 +496,7 @@ export default function CheckoutPage() {
                   <h2 className="font-bold text-blue-950 text-base">Forma de Pagamento</h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                   {storeSettings.pix_ativo && (
                     <button
                       type="button"
@@ -508,9 +508,9 @@ export default function CheckoutPage() {
                       }`}
                     >
                       <QrCode className="w-6 h-6 text-emerald-600 mb-2" />
-                      <strong className="block text-slate-900">PIX à Vista</strong>
+                      <strong className="block text-slate-900">PIX Oficial</strong>
                       <span className="text-[11px] text-emerald-700 font-semibold">
-                        Aprovação imediata + QR Code
+                        QR Code imediato ({storeSettings.pix_chave})
                       </span>
                     </button>
                   )}
@@ -526,9 +526,27 @@ export default function CheckoutPage() {
                       }`}
                     >
                       <CreditCard className="w-6 h-6 text-blue-950 mb-2" />
-                      <strong className="block text-slate-900">Cartão de Crédito</strong>
+                      <strong className="block text-slate-900">Cartão (Cielo)</strong>
                       <span className="text-[11px] text-slate-500">
                         Até {maxInstallments}x ({semJurosLimit}x sem juros)
+                      </span>
+                    </button>
+                  )}
+
+                  {storeSettings.deposito_ativo && (
+                    <button
+                      type="button"
+                      onClick={() => setMetodo("DEPOSITO")}
+                      className={`p-4 rounded-2xl border-2 text-left transition ${
+                        metodo === "DEPOSITO"
+                          ? "border-blue-950 bg-blue-50/40"
+                          : "border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      <Building2 className="w-6 h-6 text-amber-600 mb-2" />
+                      <strong className="block text-slate-900">Depósito / TED</strong>
+                      <span className="text-[11px] text-slate-500">
+                        {storeSettings.deposito_banco}
                       </span>
                     </button>
                   )}
@@ -544,13 +562,29 @@ export default function CheckoutPage() {
                       }`}
                     >
                       <Barcode className="w-6 h-6 text-slate-800 mb-2" />
-                      <strong className="block text-slate-900">Boleto Bancário / PJ</strong>
+                      <strong className="block text-slate-900">Boleto PJ</strong>
                       <span className="text-[11px] text-slate-500">
                         Vencimento em {storeSettings.boleto_prazo_dias} dias
                       </span>
                     </button>
                   )}
                 </div>
+
+                {metodo === "DEPOSITO" && (
+                  <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 text-xs space-y-1 text-slate-800">
+                    <strong className="text-amber-950 block">
+                      Dados Oficiais para Depósito / Transferência Bancária:
+                    </strong>
+                    <p>
+                      <strong>Banco:</strong> {storeSettings.deposito_banco} •{" "}
+                      <strong>Agência:</strong> {storeSettings.deposito_agencia} •{" "}
+                      <strong>Conta:</strong> {storeSettings.deposito_conta}
+                    </p>
+                    <p>
+                      <strong>Favorecido:</strong> {storeSettings.deposito_titular}
+                    </p>
+                  </div>
+                )}
 
                 {metodo === "CARTAO" && (
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -604,21 +638,30 @@ export default function CheckoutPage() {
                         onChange={(e) => setCartaoParcelas(Number(e.target.value) || 1)}
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl font-bold"
                       >
-                        {Array.from({ length: maxInstallments }, (_, idx) => idx + 1).map((n) => {
-                          const hasInterest = n > semJurosLimit;
-                          const interestAmt = hasInterest
-                            ? subtotal *
-                              (storeSettings.cartao_taxa_juros_mensal / 100) *
-                              (n - semJurosLimit)
-                            : 0;
-                          const tot = Math.max(0, subtotal - cupomDesconto + freteValor + interestAmt);
-                          return (
-                            <option key={n} value={n}>
-                              {n}x de {formatBRL(tot / n)}{" "}
-                              {hasInterest ? "(com juros)" : "(sem juros)"}
-                            </option>
-                          );
-                        })}
+                        {Array.from({ length: maxInstallments }, (_, idx) => idx + 1)
+                          .filter(
+                            (n) =>
+                              n === 1 ||
+                              subtotal / n >= (storeSettings.cartao_parcela_minima || 30)
+                          )
+                          .map((n) => {
+                            const ratePct =
+                              storeSettings.cartao_tabela_juros?.[n] ??
+                              (n > semJurosLimit
+                                ? storeSettings.cartao_taxa_juros_mensal * (n - semJurosLimit)
+                                : 0);
+                            const interestAmt = ratePct > 0 ? (subtotal * ratePct) / 100 : 0;
+                            const tot = Math.max(
+                              0,
+                              subtotal - cupomDesconto + freteValor + interestAmt
+                            );
+                            return (
+                              <option key={n} value={n}>
+                                {n}x de {formatBRL(tot / n)}{" "}
+                                {ratePct > 0 ? `(c/ juros ${ratePct.toFixed(2)}%)` : "(sem juros)"}
+                              </option>
+                            );
+                          })}
                       </select>
                     </div>
                   </div>

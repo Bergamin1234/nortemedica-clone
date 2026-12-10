@@ -1,3 +1,6 @@
+"use client";
+
+import React from "react";
 import Link from "next/link";
 import {
   ChevronDown,
@@ -10,35 +13,48 @@ import {
   ShieldCheck,
   Truck
 } from "lucide-react";
-import { getAllCategories } from "@/lib/catalog";
-import { SITE_CONFIG } from "@/lib/constants";
+import { useStoreData } from "@/context/CatalogOverridesContext";
 import { SearchBar } from "./SearchBar";
 import { CartButton } from "./CartButton";
 import { CategoryIcon } from "./CategoryIcon";
 
 export function Header() {
-  const categories = getAllCategories();
-  const topCategories = categories.slice(0, 6);
+  const { categories, activeTheme, storeSettings } = useStoreData();
+  const activeCategories = categories.filter((c) => c.ativa !== false);
+  const topCategories = activeCategories.slice(0, 6);
+
+  const logoHeightClass =
+    activeTheme.logo_tamanho === "pequeno"
+      ? "h-7 sm:h-9"
+      : activeTheme.logo_tamanho === "grande"
+        ? "h-11 sm:h-14"
+        : "h-9 sm:h-11";
 
   return (
     <>
-      {/* Top Strip: Confiança Médica, Entrega Nacional e Atendimento */}
-      <div className="bg-blue-950 text-slate-200 text-[11px] py-1.5 border-b border-blue-900">
+      {/* Top Strip Institucional */}
+      <div
+        style={{ backgroundColor: activeTheme.cor_primaria }}
+        className="text-slate-200 text-[11px] py-1.5 border-b border-white/10"
+      >
         <div className="max-w-7xl mx-auto px-4 flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center space-x-4">
-            <span className="flex items-center gap-1.5 font-semibold text-emerald-400">
+            <span
+              style={{ color: activeTheme.cor_secundaria }}
+              className="flex items-center gap-1.5 font-semibold"
+            >
               <Truck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Enviamos para Todo o Brasil (Correios &amp; Transportadoras)</span>
             </span>
-            <span className="hidden md:flex items-center gap-1.5 text-slate-300">
+            <span className="hidden md:flex items-center gap-1.5 text-slate-200">
               <Phone className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              <span>Televendas: {SITE_CONFIG.telefone}</span>
+              <span>Televendas: {storeSettings.telefone}</span>
             </span>
           </div>
 
           <div className="flex items-center space-x-3.5">
             <a
-              href={`https://wa.me/${SITE_CONFIG.whatsapp}`}
+              href={`https://wa.me/${storeSettings.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-white flex items-center gap-1 text-emerald-400 font-bold"
@@ -46,19 +62,22 @@ export function Header() {
               <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>WhatsApp Comercial</span>
             </a>
-            <span className="text-blue-800" aria-hidden="true">|</span>
+            <span className="text-white/25" aria-hidden="true">|</span>
             <Link href="/rastreio" className="hover:text-white transition font-medium">
               Rastrear Pedido
             </Link>
-            <Link href="/contato" className="hidden sm:inline hover:text-white transition">
-              Licitações &amp; PJ
+            <Link
+              href="/pagina/registro-anvisa"
+              className="hidden sm:inline hover:text-white transition"
+            >
+              Registro ANVISA
             </Link>
-            <Link href="/sobre" className="hidden md:inline hover:text-white transition">
-              Quem Somos
+            <Link href="/contato" className="hidden md:inline hover:text-white transition">
+              Licitações &amp; PJ
             </Link>
             <Link
               href="/admin"
-              className="hover:text-emerald-400 transition font-semibold flex items-center gap-1 bg-blue-900/70 px-2 py-0.5 rounded"
+              className="hover:text-emerald-300 transition font-semibold flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded"
             >
               <Lock className="w-3 h-3" aria-hidden="true" />
               <span>Admin</span>
@@ -67,25 +86,25 @@ export function Header() {
         </div>
       </div>
 
-      {/* Main Header Estilo Hospicenter: Foco em Busca, Rastreio/Conta, Atendimento e Carrinho */}
+      {/* Main Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between gap-3 md:gap-6">
-            {/* Logo Oficial */}
+            {/* Official Logo (Size controlled by activeTheme.logo_tamanho) */}
             <Link href="/" className="flex items-center group shrink-0">
               <img
-                src="/images/logo.png"
-                alt="Norte Médica — Equipamentos Médicos e Hospitalares"
-                className="h-9 sm:h-11 w-auto object-contain group-hover:opacity-95 transition"
+                src={activeTheme.logo_url || "/images/logo.png"}
+                alt={storeSettings.nome_loja}
+                className={`${logoHeightClass} w-auto object-contain group-hover:opacity-95 transition`}
               />
             </Link>
 
-            {/* Barra de Busca Inteligente em Destaque */}
+            {/* Smart Search */}
             <div className="hidden sm:flex flex-1 max-w-2xl">
               <SearchBar />
             </div>
 
-            {/* Ações Rápidas de Alta Conversão */}
+            {/* Right Actions */}
             <div className="flex items-center space-x-2 md:space-x-4 shrink-0">
               <Link
                 href="/contato"
@@ -117,24 +136,27 @@ export function Header() {
                 </div>
               </Link>
 
-              <CartButton />
+              {storeSettings.estilo_negocio !== "modo_vitrine" && <CartButton />}
             </div>
           </div>
 
-          {/* Busca Mobile */}
           <div className="mt-2.5 sm:hidden">
             <SearchBar mobile />
           </div>
         </div>
 
-        {/* Barra de Categorias Hospitalares Estruturada */}
-        <nav aria-label="Categorias médico-hospitalares" className="bg-slate-900 text-white border-t border-slate-800">
+        {/* Category Navigation Bar */}
+        <nav
+          aria-label="Categorias médico-hospitalares"
+          style={{ backgroundColor: activeTheme.cor_primaria }}
+          className="text-white border-t border-white/10 brightness-95"
+        >
           <div className="max-w-7xl mx-auto px-4 flex items-center justify-between">
-            {/* Menu Todas as Categorias */}
-            <div className="relative group py-2.5 pr-5 border-r border-slate-800 shrink-0">
+            <div className="relative group py-2.5 pr-5 border-r border-white/10 shrink-0">
               <button
                 type="button"
-                className="flex items-center space-x-2 font-extrabold text-xs uppercase tracking-wider text-emerald-400 hover:text-emerald-300"
+                style={{ color: activeTheme.cor_secundaria }}
+                className="flex items-center space-x-2 font-extrabold text-xs uppercase tracking-wider hover:opacity-90"
               >
                 <Menu className="w-4 h-4" aria-hidden="true" />
                 <span>Todas as Categorias</span>
@@ -151,7 +173,7 @@ export function Header() {
                     Todos
                   </span>
                 </Link>
-                {categories.map((cat) => (
+                {activeCategories.map((cat) => (
                   <Link
                     key={cat.id}
                     href={`/?categoria=${cat.slug}`}
@@ -164,21 +186,19 @@ export function Header() {
               </div>
             </div>
 
-            {/* Links Diretos de Departamentos */}
             <div className="hidden md:flex items-center space-x-5 text-xs font-semibold overflow-x-auto py-2.5 px-4">
               {topCategories.map((cat) => (
                 <Link
                   key={cat.id}
                   href={`/?categoria=${cat.slug}`}
-                  className="text-slate-200 hover:text-emerald-400 whitespace-nowrap transition"
+                  className="text-slate-100 hover:text-emerald-300 whitespace-nowrap transition"
                 >
                   {cat.nome}
                 </Link>
               ))}
             </div>
 
-            {/* Selo ANVISA / Segurança */}
-            <div className="hidden xl:flex items-center space-x-2 text-[11px] text-slate-300 shrink-0">
+            <div className="hidden xl:flex items-center space-x-2 text-[11px] text-slate-200 shrink-0">
               <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               <span className="font-semibold">Produtos Certificados ANVISA &amp; NF-e</span>
             </div>

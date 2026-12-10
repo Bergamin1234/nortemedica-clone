@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  Palette,
   Search,
   Settings,
   ShoppingBag,
@@ -26,16 +27,27 @@ export type AdminSection =
   | "dashboard"
   | "clientes"
   | "clientes_duvidas"
+  | "clientes_afiliados"
   | "produtos"
   | "produtos_novo"
   | "produtos_estoque_baixo"
+  | "produtos_categorias"
+  | "produtos_gestao_estoque"
   | "pedidos"
+  | "pedidos_manual"
   | "pedidos_aguardando"
   | "pedidos_atrasados"
+  | "pedidos_abandonados"
+  | "config_temas"
   | "config_envio"
   | "config_pagamento"
   | "config_cupons"
-  | "config_empresa";
+  | "config_empresa"
+  | "config_emails"
+  | "config_relatorios"
+  | "config_buscas"
+  | "config_auditoria"
+  | "config_ferramentas";
 
 interface AdminTopNavProps {
   activeSection: AdminSection;
@@ -53,6 +65,7 @@ export function AdminTopNav({
     allAdminProducts,
     orders,
     customers,
+    activeTheme,
     timeline,
     markAllTimelineRead
   } = useStoreData();
@@ -131,7 +144,7 @@ export function AdminTopNav({
   return (
     <>
       <header className="bg-blue-950 text-white sticky top-0 z-40 shadow-md border-b border-blue-900">
-        {/* Upper Global Bar: Brand + Global Search ("O que você procura?") + Quick Actions */}
+        {/* Upper Global Bar */}
         <div className="max-w-[1440px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-blue-900/80">
           <div className="flex items-center gap-3">
             <button
@@ -145,7 +158,7 @@ export function AdminTopNav({
                 className="h-7 sm:h-8 w-auto object-contain"
               />
               <span className="bg-emerald-500 text-blue-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                Gestor
+                Admin
               </span>
             </button>
           </div>
@@ -272,11 +285,21 @@ export function AdminTopNav({
           <div className="flex items-center gap-2 text-xs">
             <button
               type="button"
+              onClick={() => onNavigate("config_temas")}
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-emerald-300 font-bold transition"
+              title="Gerenciar Temas e Aparência da Loja"
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span>{activeTheme.codigo_tema}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenMarketing}
               className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-blue-950 font-extrabold hover:opacity-95 transition shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Assistente Mkt</span>
+              <span>Gustavo Mkt</span>
             </button>
 
             <Link
@@ -289,7 +312,6 @@ export function AdminTopNav({
               <span className="hidden sm:inline">Abrir Loja</span>
             </Link>
 
-            {/* Notifications Bell */}
             <div ref={notifRef} className="relative">
               <button
                 type="button"
@@ -312,16 +334,12 @@ export function AdminTopNav({
                 <div className="absolute right-0 top-full mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
                   <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <strong className="text-xs text-blue-950">Central de Notificações</strong>
-                    <span className="text-[10px] text-emerald-700 font-bold">
-                      Tempo Real
-                    </span>
+                    <span className="text-[10px] text-emerald-700 font-bold">Tempo Real</span>
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
                     {timeline.slice(0, 6).map((ev) => (
                       <div key={ev.id} className="p-3 hover:bg-slate-50">
-                        <strong className="block text-slate-800 text-[11px]">
-                          {ev.titulo}
-                        </strong>
+                        <strong className="block text-slate-800 text-[11px]">{ev.titulo}</strong>
                         <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">
                           {ev.descricao}
                         </p>
@@ -332,7 +350,6 @@ export function AdminTopNav({
               )}
             </div>
 
-            {/* Help Shortcut */}
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
@@ -343,10 +360,33 @@ export function AdminTopNav({
               <HelpCircle className="w-4 h-4 text-slate-200" />
             </button>
 
-            {/* Admin Profile & Logout */}
-            <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-blue-800 text-[11px] text-slate-300">
-              <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="font-bold text-white">nortemedica</span>
+            {/* Minha Conta Dropdown */}
+            <div className="relative group hidden lg:block">
+              <button
+                type="button"
+                onClick={() => onNavigate("config_empresa")}
+                className="flex items-center gap-1.5 pl-2 border-l border-blue-800 text-[11px] text-slate-200 hover:text-white py-1"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="font-bold">Minha Conta</span>
+                <ChevronDown className="w-3 h-3 opacity-70" />
+              </button>
+              <div className="hidden group-hover:block absolute right-0 top-full w-56 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-xs">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("config_empresa")}
+                  className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+                >
+                  Dados Cadastrais (CNPJ / IE)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate("config_auditoria")}
+                  className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+                >
+                  Controle de Alterações
+                </button>
+              </div>
             </div>
 
             <button
@@ -361,10 +401,10 @@ export function AdminTopNav({
           </div>
         </div>
 
-        {/* Lower Navigation Bar: Main Menus with Submenus (LojaVirtual Reference) */}
+        {/* Lower Navigation Bar: Complete Official LojaVirtual Menu & Submenu Tree */}
         <nav
           aria-label="Menu principal administrativo"
-          className="max-w-[1440px] mx-auto px-4 flex items-center gap-1 overflow-x-auto text-xs font-bold"
+          className="max-w-[1440px] mx-auto px-4 flex items-center gap-1 overflow-x-auto sm:overflow-visible text-xs font-bold"
         >
           <button
             type="button"
@@ -394,20 +434,27 @@ export function AdminTopNav({
               <span>Clientes</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
-            <div className="hidden group-hover:block absolute left-0 top-full w-56 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
+            <div className="hidden group-hover:block absolute left-0 top-full w-60 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
               <button
                 type="button"
                 onClick={() => onNavigate("clientes")}
                 className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
               >
-                Cadastro de Clientes (PF / PJ)
+                Listar / Adicionar Clientes (PF &amp; PJ)
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate("clientes_duvidas")}
                 className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
               >
-                Dúvidas Enviadas nos Produtos
+                Dúvidas Técnicas nos Produtos
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("clientes_afiliados")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Afiliados &amp; Representantes
               </button>
             </div>
           </div>
@@ -427,20 +474,34 @@ export function AdminTopNav({
               <span>Produtos ({allAdminProducts.length})</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
-            <div className="hidden group-hover:block absolute left-0 top-full w-60 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
-              <button
-                type="button"
-                onClick={() => onNavigate("produtos")}
-                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
-              >
-                Gerenciar Todos os Produtos
-              </button>
+            <div className="hidden group-hover:block absolute left-0 top-full w-64 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
               <button
                 type="button"
                 onClick={() => onNavigate("produtos_novo")}
                 className="w-full text-left px-4 py-2 hover:bg-emerald-50 text-emerald-700 font-bold"
               >
-                + Cadastrar Novo Equipamento
+                + Adicionar Novo Produto
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("produtos")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Listar Todos os Produtos
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("produtos_categorias")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Categorias de Produto
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("produtos_gestao_estoque")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Gestão de Estoque &amp; XML Marketplaces
               </button>
               <button
                 type="button"
@@ -467,13 +528,20 @@ export function AdminTopNav({
               <span>Pedidos ({orders.length})</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
-            <div className="hidden group-hover:block absolute left-0 top-full w-56 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
+            <div className="hidden group-hover:block absolute left-0 top-full w-60 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <button
+                type="button"
+                onClick={() => onNavigate("pedidos_manual")}
+                className="w-full text-left px-4 py-2 hover:bg-emerald-50 text-emerald-700 font-bold"
+              >
+                + Adicionar Pedido Manual
+              </button>
               <button
                 type="button"
                 onClick={() => onNavigate("pedidos")}
                 className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
               >
-                Todos os Pedidos Realizados
+                Listar Todos os Pedidos
               </button>
               <button
                 type="button"
@@ -487,18 +555,39 @@ export function AdminTopNav({
                 onClick={() => onNavigate("pedidos_atrasados")}
                 className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-700 font-semibold"
               >
-                Pedidos em Atraso
+                Pedidos Atrasados
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("pedidos_abandonados")}
+                className="w-full text-left px-4 py-2 hover:bg-amber-50 text-amber-800 font-semibold"
+              >
+                Carrinho Abandonado (24h)
               </button>
             </div>
           </div>
 
-          {/* Menu: Configurações */}
+          {/* Dedicated Shortcut: Temas / Aparência */}
+          <button
+            type="button"
+            onClick={() => onNavigate("config_temas")}
+            className={`px-3.5 py-2.5 border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
+              activeSection === "config_temas"
+                ? "border-emerald-400 text-emerald-400 bg-blue-900/40"
+                : "border-transparent text-slate-200 hover:text-white hover:bg-blue-900/30"
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Temas &amp; Aparência</span>
+          </button>
+
+          {/* Menu: Configurações (All 12 LojaVirtual items!) */}
           <div className="relative group">
             <button
               type="button"
               onClick={() => onNavigate("config_envio")}
               className={`px-3.5 py-2.5 border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
-                isGroupActive("config_")
+                isGroupActive("config_") && activeSection !== "config_temas"
                   ? "border-emerald-400 text-emerald-400 bg-blue-900/40"
                   : "border-transparent text-slate-200 hover:text-white hover:bg-blue-900/30"
               }`}
@@ -507,34 +596,76 @@ export function AdminTopNav({
               <span>Configurações</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
             </button>
-            <div className="hidden group-hover:block absolute left-0 top-full w-64 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
+            <div className="hidden group-hover:block absolute right-0 sm:left-0 top-full w-68 bg-white text-slate-800 rounded-b-xl shadow-xl border border-slate-200 py-1.5 z-50">
               <button
                 type="button"
-                onClick={() => onNavigate("config_envio")}
-                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+                onClick={() => onNavigate("config_temas")}
+                className="w-full text-left px-4 py-2 hover:bg-blue-50 text-blue-950 font-bold"
               >
-                Formas de Envio &amp; Transportadoras
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate("config_pagamento")}
-                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
-              >
-                Meios de Pagamento &amp; Taxas
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate("config_cupons")}
-                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
-              >
-                Cupons de Desconto &amp; Promoções
+                Aparência da Loja (Temas)
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate("config_empresa")}
                 className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
               >
-                Dados da Loja &amp; Modo Manutenção
+                Configurações Gerais, Apps &amp; Páginas
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_envio")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Formas de Envio (Correios &amp; Eucatur)
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_pagamento")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Formas de Pagamento (PIX, BB &amp; Cielo)
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_cupons")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Promoções, Atacado &amp; Cupons
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_emails")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                E-mails Automáticos
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_relatorios")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Relatórios Financeiros &amp; Produtos
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_buscas")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Histórico de Buscas
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_auditoria")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Controle de Alterações (Logs)
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("config_ferramentas")}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 font-semibold"
+              >
+                Ferramentas Úteis
               </button>
             </div>
           </div>
@@ -553,7 +684,7 @@ export function AdminTopNav({
           >
             <div className="flex items-center justify-between border-b pb-3">
               <h2 className="text-base font-black text-blue-950">
-                Guia Rápido do Painel Norte Médica
+                Central de Ajuda Norte Médica
               </h2>
               <button
                 type="button"
@@ -565,19 +696,19 @@ export function AdminTopNav({
             </div>
             <ul className="space-y-2.5 text-slate-700 leading-relaxed">
               <li>
-                <strong>• Produtos &amp; Estoque:</strong> Cadastre novos itens, duplique similares,
-                ordene múltiplas fotos, configure peso/cubagem e ative o selo{" "}
-                <em>&ldquo;Está Acabando&rdquo;</em>.
+                <strong>• Temas &amp; Aparência:</strong> Alterne entre o <em>TEMA 13</em> e os
+                demais temas salvos, ajuste tamanho de logo, cores, 3 ou 4 colunas, estilo dos cards
+                e marca d&apos;água em tempo real.
               </li>
               <li>
-                <strong>• Frete Nacional &amp; CSV:</strong> Em{" "}
-                <em>Configurações → Formas de Envio</em>, ative Correios, JadLog, Melhor Envio,
-                Jamef, Kangu ou importe suas planilhas CSV de carga pesada e teste no botão{" "}
-                <em>Simular cálculo do frete</em>.
+                <strong>• Frete Oficial Sincronizado:</strong> Contratos Correios{" "}
+                <code>03220</code> (SEDEX), <code>03298</code> (PAC), Cartão{" "}
+                <code>0079840280</code> e regras <em>Eucatur RO/AC</em> já configurados.
               </li>
               <li>
-                <strong>• Pedidos &amp; Rastreio:</strong> Atualize o status operacional e cole o
-                código de rastreamento para liberar a consulta automática do cliente.
+                <strong>• Pagamentos Oficiais:</strong> PIX (<code>financeiro@nortemedica.com</code>
+                ), Depósito Banco do Brasil (<code>Ag 0102-3 / CC 112802-7</code>) e Tabela Cielo
+                até 12x já prontos.
               </li>
             </ul>
           </div>

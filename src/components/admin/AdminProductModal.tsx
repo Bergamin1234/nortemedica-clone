@@ -82,6 +82,10 @@ export function AdminProductModal({
   const [alertaAcabando, setAlertaAcabando] = useState(
     product?.alerta_acabando ?? (product ? product.estoque <= (product.estoque_minimo ?? 5) : false)
   );
+  const [gtinEan, setGtinEan] = useState(product?.gtin_ean || "");
+  const [freteGratisItem, setFreteGratisItem] = useState(Boolean(product?.frete_gratis_item));
+  const [valorAdicionalFrete, setValorAdicionalFrete] = useState(product?.valor_adicional_frete ?? 0);
+  const [dispSemEstoque, setDispSemEstoque] = useState(Boolean(product?.disponibilizar_sem_estoque));
 
   // Gallery of multiple photos with ordering
   const initialGallery =
@@ -216,7 +220,11 @@ export function AdminProductModal({
         ativo,
         estoque,
         estoque_minimo: estoqueMinimo,
+        disponibilizar_sem_estoque: dispSemEstoque,
         alerta_acabando: alertaAcabando,
+        gtin_ean: gtinEan.trim(),
+        frete_gratis_item: freteGratisItem,
+        valor_adicional_frete: valorAdicionalFrete,
         imagem_url: coverImg,
         galeria_fotos: finalGallery,
         descricao_curta: descricaoCurta.trim() || cleanNome,
@@ -257,7 +265,11 @@ export function AdminProductModal({
         ativo,
         estoque,
         estoque_minimo: estoqueMinimo,
+        disponibilizar_sem_estoque: dispSemEstoque,
         alerta_acabando: alertaAcabando,
+        gtin_ean: gtinEan.trim(),
+        frete_gratis_item: freteGratisItem,
+        valor_adicional_frete: valorAdicionalFrete,
         imagem_url: coverImg,
         galeria_fotos: finalGallery,
         descricao_curta: descricaoCurta.trim(),
@@ -565,17 +577,56 @@ export function AdminProductModal({
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold"
                   />
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Comprimento (cm) *</label>
-                  <input
-                    type="number"
-                    min={16}
-                    value={comprimentoCm}
-                    onChange={(e) => setComprimentoCm(parseFloat(e.target.value) || 20)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold"
-                  />
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Comprimento (cm) *</label>
+                    <input
+                      type="number"
+                      min={16}
+                      value={comprimentoCm}
+                      onChange={(e) => setComprimentoCm(parseFloat(e.target.value) || 20)}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Valor Somado ao Frete (R$)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min={0}
+                      value={valorAdicionalFrete}
+                      onChange={(e) => setValorAdicionalFrete(parseFloat(e.target.value) || 0)}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">GTIN / EAN</label>
+                    <input
+                      type="text"
+                      value={gtinEan}
+                      onChange={(e) => setGtinEan(e.target.value)}
+                      placeholder="Código de barras"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono"
+                    />
+                  </div>
                 </div>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-200/70">
+                  <label className="flex items-center gap-1.5 font-bold text-blue-950 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={freteGratisItem}
+                      onChange={(e) => setFreteGratisItem(e.target.checked)}
+                    />
+                    <span>Frete Grátis neste item</span>
+                  </label>
+                  <label className="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={dispSemEstoque}
+                      onChange={(e) => setDispSemEstoque(e.target.checked)}
+                    />
+                    <span>Disponibilizar mesmo sem estoque</span>
+                  </label>
+                </div>
             </div>
           </div>
 
