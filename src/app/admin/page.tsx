@@ -94,6 +94,7 @@ export default function AdminPage() {
                   : ""
             }
             focusOrderCode={typeof focusId === "string" ? focusId : null}
+            onNavigate={handleNavigate}
             onNotify={notify}
           />
         )}
@@ -114,6 +115,7 @@ export default function AdminPage() {
           <AdminCustomersManager
             initialTab={section === "clientes_duvidas" ? "duvidas" : "cadastro"}
             focusCustomerId={typeof focusId === "string" ? focusId : null}
+            onNavigate={handleNavigate}
             onNotify={notify}
           />
         )}

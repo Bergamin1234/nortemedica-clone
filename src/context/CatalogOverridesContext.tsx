@@ -61,17 +61,15 @@ import type {
 } from "@/lib/types";
 
 const KEYS = {
-  OVERRIDES: "nortemedica_product_overrides_v3",
-  LEGACY_OVERRIDES: "nortemedica_product_overrides",
+  OVERRIDES: "nortemedica_product_overrides_v5_isolated",
   CUSTOM_PRODUCTS: "nortemedica_custom_products_v1",
   CATEGORIES: "nortemedica_categories_v1",
-  ORDERS: "nortemedica_orders_v4",
-  LEGACY_ORDERS: "nortemedica_orders",
-  ABANDONED: "nortemedica_abandoned_carts_v1",
-  CUSTOMERS: "nortemedica_customers_v2",
+  ORDERS: "nortemedica_orders_v5_lv_real",
+  ABANDONED: "nortemedica_abandoned_carts_v5_lv_real",
+  CUSTOMERS: "nortemedica_customers_v5_lv_real",
   AFFILIATES: "nortemedica_affiliates_v1",
-  QUESTIONS: "nortemedica_questions_v1",
-  TIMELINE: "nortemedica_timeline_v2",
+  QUESTIONS: "nortemedica_questions_v5_lv_real",
+  TIMELINE: "nortemedica_timeline_v5_lv_real",
   SHIPPING: "nortemedica_shipping_settings_v2",
   SETTINGS: "nortemedica_general_settings_v2",
   THEMES: "nortemedica_saved_themes_v1",
@@ -79,12 +77,12 @@ const KEYS = {
   PROMOTIONS: "nortemedica_wholesale_promos_v1",
   PAGES: "nortemedica_custom_pages_v1",
   AUTO_EMAILS: "nortemedica_auto_emails_v1",
-  SEARCH_LOGS: "nortemedica_search_logs_v1",
-  AUDIT_LOGS: "nortemedica_audit_logs_v1",
-  FUNNEL: "nortemedica_funnel_v2",
-  NOTICES: "nortemedica_admin_notices_v2",
-  VISITORS: "nortemedica_visitors_v1",
-  STATE_MAP: "nortemedica_state_map_v1"
+  SEARCH_LOGS: "nortemedica_search_logs_v5_lv_real",
+  AUDIT_LOGS: "nortemedica_audit_logs_v5_lv_real",
+  FUNNEL: "nortemedica_funnel_v5_lv_real",
+  NOTICES: "nortemedica_admin_notices_v5_lv_real",
+  VISITORS: "nortemedica_visitors_v5_lv_real",
+  STATE_MAP: "nortemedica_state_map_v5_lv_real"
 };
 
 export function slugifyText(text: string): string {
@@ -416,27 +414,12 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
 
   useEffect(() => {
     function loadAll() {
-      const legacyOv = safeLoad<Record<number, ProductOverride>>(KEYS.LEGACY_OVERRIDES, {});
       const savedOv = safeLoad<Record<number, ProductOverride> | null>(KEYS.OVERRIDES, null);
-      setOverrides(
-        savedOv ? { ...legacyOv, ...savedOv } : { ...INITIAL_LOW_STOCK_OVERRIDES, ...legacyOv }
-      );
+      setOverrides(savedOv ?? INITIAL_LOW_STOCK_OVERRIDES);
 
       setCustomProducts(safeLoad<Product[]>(KEYS.CUSTOM_PRODUCTS, []));
       setCategories(safeLoad<Category[]>(KEYS.CATEGORIES, baseCategories));
-
-      const legacyOrders = safeLoad<OrderRecord[]>(KEYS.LEGACY_ORDERS, []);
-      const savedOrders = safeLoad<OrderRecord[] | null>(KEYS.ORDERS, null);
-      if (savedOrders) {
-        setOrders(savedOrders);
-      } else if (legacyOrders.length > 0) {
-        setOrders([
-          ...legacyOrders,
-          ...INITIAL_ORDERS.filter(
-            (io) => !legacyOrders.some((lo) => lo.codigo_pedido === io.codigo_pedido)
-          )
-        ]);
-      }
+      setOrders(safeLoad<OrderRecord[]>(KEYS.ORDERS, INITIAL_ORDERS));
 
       setAbandonedCarts(
         safeLoad<AbandonedCartRecord[]>(KEYS.ABANDONED, INITIAL_ABANDONED_CARTS)
@@ -985,7 +968,6 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
       setOrders((prev) => {
         const next = [order, ...prev.filter((o) => o.codigo_pedido !== order.codigo_pedido)];
         safeSave(KEYS.ORDERS, next);
-        safeSave(KEYS.LEGACY_ORDERS, next);
         safeSave(`nortemedica_order_${order.codigo_pedido}`, order);
         return next;
       });
@@ -998,9 +980,10 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
         }
       }
 
+      const ordDigits = order.documento.replace(/\D/g, "");
       const existingCust = customers.find(
         (c) =>
-          c.documento.replace(/\D/g, "") === order.documento.replace(/\D/g, "") ||
+          (ordDigits.length >= 11 && c.documento.replace(/\D/g, "") === ordDigits) ||
           c.email.toLowerCase() === order.email.toLowerCase()
       );
       upsertCustomer({
@@ -1074,7 +1057,6 @@ export function CatalogOverridesProvider({ children }: { children: React.ReactNo
             : o
         );
         safeSave(KEYS.ORDERS, next);
-        safeSave(KEYS.LEGACY_ORDERS, next);
         const updatedSingle = next.find((o) => o.codigo_pedido === codigoPedido);
         if (updatedSingle) {
           safeSave(`nortemedica_order_${codigoPedido}`, updatedSingle);

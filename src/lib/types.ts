@@ -158,6 +158,7 @@ export type OrderStatus =
 
 export interface OrderRecord {
   codigo_pedido: string;
+  cliente_id?: string;
   tipo_cliente: "PF" | "PJ";
   nome_cliente: string;
   documento: string;
@@ -178,12 +179,15 @@ export interface OrderRecord {
   cupom_codigo?: string;
   total: number;
   metodo_pagamento: "PIX" | "CARTAO" | "BOLETO" | "DEPOSITO";
+  gateway_pagamento?: string;
   status_pagamento: string;
   status_pedido: string;
   sub_status?: string;
+  atrasado?: boolean;
   codigo_rastreio?: string;
   prazo_estimado?: string;
   observacoes?: string;
+  dispositivo_origem?: string;
   origem_pedido?: "loja_online" | "manual_admin" | "whatsapp";
   created_at: string;
   updated_at?: string;
@@ -199,6 +203,7 @@ export interface OrderRecord {
   itens: {
     produto_id: number;
     sku?: string;
+    produto_slug?: string;
     nome_produto: string;
     preco_unitario: number;
     quantidade: number;
@@ -208,12 +213,16 @@ export interface OrderRecord {
 
 export interface AbandonedCartRecord {
   id: string;
+  cliente_id?: string;
   nome_cliente: string;
   email: string;
   telefone: string;
   cidade_uf: string;
   valor_total: number;
   itens_resumo: string;
+  produto_id?: number;
+  produto_slug?: string;
+  carrinho_recuperado?: boolean;
   email_recuperacao_enviado: boolean;
   updated_at: string;
 }
@@ -252,6 +261,7 @@ export interface CustomerRecord {
   grupo_atacado?: string;
   total_pedidos: number;
   total_gasto: number;
+  pedidos_codigos?: string[];
   created_at: string;
   observacoes?: string;
 }

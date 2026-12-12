@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   BarChart3,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileCode2,
   FolderTree,
   History,
@@ -657,18 +659,43 @@ ${itemsXml}
               className="bg-white rounded-2xl border p-5 shadow-xs space-y-3 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <strong className="text-sm font-black text-blue-950">{c.nome_cliente}</strong>
-                  <strong className="text-emerald-600 text-sm font-black">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
+                      #{c.id}
+                    </span>
+                    <strong className="text-sm font-black text-blue-950">{c.nome_cliente}</strong>
+                  </div>
+                  <strong className="text-emerald-600 text-sm font-black shrink-0">
                     {formatBRL(c.valor_total)}
                   </strong>
                 </div>
-                <span className="text-[11px] text-slate-400">
-                  {c.cidade_uf} • {c.email} • {c.telefone}
-                </span>
-                <p className="mt-2 bg-slate-50 p-3 rounded-xl border text-slate-700">
-                  <strong>Itens retidos:</strong> {c.itens_resumo}
-                </p>
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  <span className="text-[11px] text-slate-400">
+                    {c.cidade_uf} • {c.email} {c.telefone ? `• ${c.telefone}` : ""} •{" "}
+                    {new Date(c.updated_at).toLocaleString("pt-BR")}
+                  </span>
+                  {c.carrinho_recuperado && (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Recuperado em Pedido ✓
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 bg-slate-50 p-3 rounded-xl border text-slate-700 flex items-center justify-between gap-2">
+                  <span>
+                    <strong>Item retido:</strong> {c.itens_resumo}
+                  </span>
+                  {c.produto_slug && (
+                    <Link
+                      href={`/produto/${c.produto_slug}`}
+                      target="_blank"
+                      className="text-blue-900 font-bold hover:underline shrink-0 inline-flex items-center gap-1"
+                    >
+                      <span>Ver Produto</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
@@ -881,12 +908,55 @@ ${itemsXml}
     );
   }
 
-  // 7. RELATÓRIOS & EXPORTAÇÃO
+  // 7. RELATÓRIOS & EXPORTAÇÃO (Cruzamento Real 264 Pedidos ↔ Catálogo Isolado ↔ UFs & Pagamentos)
   if (view === "relatorios") {
     const validOrders = orders.filter((o) => o.status_pedido !== "Cancelado");
     const receitaBruta = validOrders.reduce((a, o) => a + o.total, 0);
     const freteTotal = validOrders.reduce((a, o) => a + o.frete_valor, 0);
     const ticketMedio = validOrders.length > 0 ? receitaBruta / validOrders.length : 0;
+
+    // Top products sold across valid orders
+    const prodAgg = new Map<
+      string,
+      { nome: string; sku?: string; slug?: string; qtd: number; receita: number }
+    >();
+    for (const o of validOrders) {
+      for (const it of o.itens) {
+        const key = it.sku || it.nome_produto;
+        const cur = prodAgg.get(key) || {
+          nome: it.nome_produto,
+          sku: it.sku,
+          slug: it.produto_slug,
+          qtd: 0,
+          receita: 0
+        };
+        cur.qtd += it.quantidade;
+        cur.receita += it.subtotal;
+        prodAgg.set(key, cur);
+      }
+    }
+    const topSoldProducts = [...prodAgg.values()]
+      .sort((a, b) => b.receita - a.receita)
+      .slice(0, 12);
+
+    // Breakdown by Gateway & UF
+    const gatewayAgg = new Map<string, { pedidos: number; receita: number }>();
+    const ufAgg = new Map<string, { pedidos: number; receita: number }>();
+    for (const o of validOrders) {
+      const gw = o.gateway_pagamento || o.metodo_pagamento;
+      const gCur = gatewayAgg.get(gw) || { pedidos: 0, receita: 0 };
+      gCur.pedidos += 1;
+      gCur.receita += o.total;
+      gatewayAgg.set(gw, gCur);
+
+      const uf = o.estado || "RO";
+      const uCur = ufAgg.get(uf) || { pedidos: 0, receita: 0 };
+      uCur.pedidos += 1;
+      uCur.receita += o.total;
+      ufAgg.set(uf, uCur);
+    }
+    const topGateways = [...gatewayAgg.entries()].sort((a, b) => b[1].receita - a[1].receita);
+    const topUfs = [...ufAgg.entries()].sort((a, b) => b[1].pedidos - a[1].pedidos).slice(0, 10);
 
     return (
       <div className="space-y-5 text-xs">
@@ -895,10 +965,10 @@ ${itemsXml}
             <BarChart3 className="w-6 h-6 text-emerald-600" />
             <div>
               <h1 className="text-lg font-black text-blue-950">
-                Relatórios Gerenciais, Financeiros e de Produtos
+                Relatórios Gerenciais, Financeiros e Cruzamento de Produtos
               </h1>
               <p className="text-slate-500">
-                Desempenho consolidado de faturamento, ticket médio e exportação para Excel/CSV
+                Consolidado real de {validOrders.length} pedidos aprovados ({orders.length} totais) cruzados com o catálogo isolado
               </p>
             </div>
           </div>
@@ -913,10 +983,10 @@ ${itemsXml}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="bg-white p-5 rounded-2xl border">
             <span className="text-slate-400 font-bold uppercase text-[10px]">
-              Receita Consolidada
+              Receita Aprovada Consolidada
             </span>
             <strong className="text-2xl font-black text-emerald-600 block mt-1">
               {formatBRL(receitaBruta)}
@@ -935,6 +1005,94 @@ ${itemsXml}
             <strong className="text-2xl font-black text-slate-800 block mt-1">
               {formatBRL(freteTotal)}
             </strong>
+          </div>
+          <div className="bg-white p-5 rounded-2xl border">
+            <span className="text-slate-400 font-bold uppercase text-[10px]">
+              Pedidos Válidos / Totais
+            </span>
+            <strong className="text-2xl font-black text-blue-900 block mt-1">
+              {validOrders.length} <span className="text-sm text-slate-400">/ {orders.length}</span>
+            </strong>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Top Sold Products Cross-Referenced */}
+          <div className="lg:col-span-7 bg-white rounded-2xl border overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 bg-slate-50 border-b font-black text-blue-950 uppercase text-[11px]">
+              Top Equipamentos &amp; Itens Mais Vendidos (Cruzados com Catálogo)
+            </div>
+            <div className="divide-y">
+              {topSoldProducts.map((p, idx) => (
+                <div
+                  key={`${p.sku || p.nome}-${idx}`}
+                  className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-[10px] text-slate-400 mr-2">#{idx + 1}</span>
+                    {p.slug ? (
+                      <Link
+                        href={`/produto/${p.slug}`}
+                        target="_blank"
+                        className="font-bold text-blue-950 hover:underline inline-flex items-center gap-1"
+                      >
+                        <span className="truncate">{p.nome}</span>
+                        <ExternalLink className="w-3 h-3 text-emerald-600 shrink-0" />
+                      </Link>
+                    ) : (
+                      <strong className="text-slate-800">{p.nome}</strong>
+                    )}
+                    {p.sku && (
+                      <span className="block text-[10px] font-mono text-slate-400">
+                        SKU {p.sku} • {p.qtd} unidade(s) vendida(s)
+                      </span>
+                    )}
+                  </div>
+                  <strong className="text-emerald-600 font-black shrink-0">
+                    {formatBRL(p.receita)}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Gateways & UFs */}
+          <div className="lg:col-span-5 space-y-5">
+            <div className="bg-white rounded-2xl border overflow-hidden shadow-xs">
+              <div className="px-5 py-3.5 bg-slate-50 border-b font-black text-blue-950 uppercase text-[11px]">
+                Faturamento por Meio de Pagamento Real
+              </div>
+              <div className="divide-y">
+                {topGateways.map(([gw, stats]) => (
+                  <div key={gw} className="px-5 py-2.5 flex items-center justify-between">
+                    <div>
+                      <strong className="text-slate-800">{gw}</strong>
+                      <span className="text-[11px] text-slate-400 ml-2">
+                        ({stats.pedidos} pedidos)
+                      </span>
+                    </div>
+                    <strong className="text-emerald-600">{formatBRL(stats.receita)}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border overflow-hidden shadow-xs">
+              <div className="px-5 py-3.5 bg-slate-50 border-b font-black text-blue-950 uppercase text-[11px]">
+                Top Estados Compradores (UF)
+              </div>
+              <div className="divide-y">
+                {topUfs.map(([uf, stats]) => (
+                  <div key={uf} className="px-5 py-2 flex items-center justify-between">
+                    <span className="font-bold text-blue-950">
+                      {uf}{" "}
+                      <span className="text-slate-400 font-normal">({stats.pedidos} pedidos)</span>
+                    </span>
+                    <strong className="text-slate-800">{formatBRL(stats.receita)}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>

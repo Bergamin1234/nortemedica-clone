@@ -58,10 +58,10 @@ export function AdminDashboard({
     toggleAdminNotice
   } = useStoreData();
 
-  // Global Period Selector (defaults to last 30 days)
+  // Global Period Selector (defaults to last 90 days so recent Oct/Nov/Dec LojaVirtual activity is visible immediately, plus 1-click "Todo Histórico")
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
-    d.setDate(d.getDate() - 30);
+    d.setDate(d.getDate() - 90);
     return toDateInputStr(d);
   });
   const [endDate, setEndDate] = useState(() => toDateInputStr(new Date()));
@@ -71,8 +71,13 @@ export function AdminDashboard({
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskUrgent, setNewTaskUrgent] = useState(true);
 
-  function applyPresetDays(days: number) {
+  function applyPresetDays(days: number | "all") {
     const end = new Date();
+    if (days === "all") {
+      setStartDate("2017-01-01");
+      setEndDate(toDateInputStr(end));
+      return;
+    }
     const start = new Date();
     start.setDate(end.getDate() - days);
     setStartDate(toDateInputStr(start));
@@ -84,7 +89,7 @@ export function AdminDashboard({
     const s = new Date(`${startDate}T00:00:00`).getTime();
     const e = new Date(`${endDate}T23:59:59`).getTime();
     const diff = Math.max(1, Math.round((e - s) / (24 * 3600 * 1000)) + 1);
-    return { startMs: s, endMs: e, daysCount: Math.min(90, diff) };
+    return { startMs: s, endMs: e, daysCount: diff, isFullHistory: diff > 400 };
   }, [startDate, endDate]);
 
   const filteredOrders = useMemo(() => {
@@ -112,9 +117,15 @@ export function AdminDashboard({
       produtosTotal + freteTotal + taxasTotal - descontosTotal
     );
 
-    const periodScale = Math.min(1.5, Math.max(0.15, periodDays.daysCount / 30));
-    const pageviews = Math.round(funnelStats.pageviews * periodScale);
-    const visitasUnicas = Math.round(funnelStats.visitantes_unicos * periodScale);
+    const periodScale = periodDays.isFullHistory
+      ? 1
+      : Math.min(1, Math.max(0.12, periodDays.daysCount / 365));
+    const pageviews = periodDays.isFullHistory
+      ? funnelStats.pageviews
+      : Math.round(funnelStats.pageviews * periodScale);
+    const visitasUnicas = periodDays.isFullHistory
+      ? funnelStats.visitantes_unicos
+      : Math.round(funnelStats.visitantes_unicos * periodScale);
 
     return {
       produtosTotal,
@@ -124,10 +135,17 @@ export function AdminDashboard({
       faturamentoTotal,
       pageviews,
       visitasUnicas,
-      cadastros: Math.max(filteredCustomersCount, Math.round(funnelStats.cadastros * periodScale)),
+      cadastros: periodDays.isFullHistory ? customers.length : filteredCustomersCount,
       pedidos: filteredOrders.length
     };
-  }, [filteredOrders, filteredCustomersCount, funnelStats, periodDays.daysCount]);
+  }, [
+    filteredOrders,
+    filteredCustomersCount,
+    customers.length,
+    funnelStats,
+    periodDays.daysCount,
+    periodDays.isFullHistory
+  ]);
 
   // Daily Chart Points for "Movimentações"
   const chartPoints = useMemo(() => {
@@ -139,7 +157,9 @@ export function AdminDashboard({
       const bucketStart = periodDays.startMs + i * stepMs;
       const bucketEnd = i === numPoints - 1 ? periodDays.endMs + 1000 : bucketStart + stepMs;
       const d = new Date(bucketStart);
-      const label = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const label = periodDays.isFullHistory
+          ? `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getFullYear()).slice(-2)}`
+          : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
 
       const bucketOrders = filteredOrders.filter((o) => {
         const t = new Date(o.created_at).getTime();
@@ -180,7 +200,12 @@ export function AdminDashboard({
   );
 
   const delayedOrders = useMemo(
-    () => orders.filter((o) => o.status_pedido === "Atrasado"),
+    () =>
+      orders.filter(
+        (o) =>
+          o.status_pedido === "Atrasado" ||
+          (Boolean(o.atrasado) && o.status_pedido !== "Aguardando envio")
+      ),
     [orders]
   );
 
@@ -200,23 +225,29 @@ export function AdminDashboard({
       action?: () => void;
     }[] = [];
 
-    for (const o of delayedOrders) {
+    if (awaitingShipmentOrders.length > 0) {
       items.push({
-        id: `delay-${o.codigo_pedido}`,
-        titulo: `Pedido em Atraso: #${o.codigo_pedido}`,
-        detalhe: `${o.nome_cliente} (${o.cidade}/${o.estado}) — Verificar rastreio/entrega urgente`,
+        id: "awaiting-ship-summary",
+        titulo: `${awaitingShipmentOrders.length} pedido(s) aguardando envio`,
+        detalhe: awaitingShipmentOrders
+          .slice(0, 3)
+          .map((o) => `#${o.codigo_pedido} (${o.nome_cliente.split(" ")[0]})`)
+          .join(" • "),
         urgente: true,
-        action: () => onNavigate("pedidos", o.codigo_pedido)
+        action: () => onNavigate("pedidos_aguardando")
       });
     }
 
-    for (const o of awaitingShipmentOrders) {
+    if (delayedOrders.length > 0) {
       items.push({
-        id: `ship-${o.codigo_pedido}`,
-        titulo: `Pedido Aguardando Envio: #${o.codigo_pedido}`,
-        detalhe: `${o.nome_cliente} • ${o.frete_tipo} (${formatBRL(o.total)})`,
+        id: "delayed-orders-summary",
+        titulo: `${delayedOrders.length + awaitingShipmentOrders.length} pedido(s) com prazo em atraso`,
+        detalhe: `Expedição e entregas sem baixa de conclusão (${delayedOrders
+          .slice(0, 3)
+          .map((o) => `#${o.codigo_pedido}`)
+          .join(", ")}...)`,
         urgente: true,
-        action: () => onNavigate("pedidos", o.codigo_pedido)
+        action: () => onNavigate("pedidos_atrasados")
       });
     }
 
@@ -327,9 +358,10 @@ export function AdminDashboard({
             />
             <div className="flex gap-1">
               {[
-                { label: "7d", d: 7 },
-                { label: "30d", d: 30 },
-                { label: "90d", d: 90 }
+                { label: "30d", d: 30 as const },
+                { label: "90d", d: 90 as const },
+                { label: "12m", d: 365 as const },
+                { label: "Todo Histórico", d: "all" as const }
               ].map((p) => (
                 <button
                   key={p.label}
